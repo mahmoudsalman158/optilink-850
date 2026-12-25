@@ -1,0 +1,18 @@
+# Node / Vite
+website/node_modules/
+website/dist/
+*.log
+
+# MATLAB / Simulink cache artifacts
+matlab/slprj/
+matlab/*.slxc
+matlab/*.asv
+
+# Python / OS
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+*.tmp
+~$*.docx
+~$*.pptx
