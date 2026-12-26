@@ -126,7 +126,7 @@ zlim(ax12, [-15.3 -0.5]);
 xlabel(ax12, 'Received Optical Power P_r (dBm)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
 ylabel(ax12, 'OM3 Fiber Length L (km)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
 zlabel(ax12, 'log_{10}(BER)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
-title(ax12, 'MATLAB R2021a 3D Surface — VCSEL Sensitivity Waterfall vs. LED Chromatic Dispersion Wall', ...
+title(ax12, 'MATLAB R2021a 3D Surface: VCSEL Sensitivity Waterfall vs. LED Chromatic Dispersion Wall', ...
     'Color',TXT_PRI, 'FontSize',13.5, 'FontWeight','bold');
 
 exportgraphics(f12, fullfile(figDir, 'fig12_matlab3d_ber_surface.png'), 'Resolution',300, 'BackgroundColor',BG_FIG);
@@ -174,7 +174,7 @@ view(ax13a, -34, 42); grid(ax13a, 'on');
 xlabel(ax13a, 'Normalized Time (UI)', 'Color',TXT_PRI, 'FontWeight','bold');
 ylabel(ax13a, 'TIA Output Voltage (mV)', 'Color',TXT_PRI, 'FontWeight','bold');
 zlabel(ax13a, 'Normalized Trace Density', 'Color',TXT_PRI, 'FontWeight','bold');
-title(ax13a, 'Design B — VCSEL (OPV314YAT, 5 k\Omega): Wide Open 3D Eye', 'Color',[0.35 0.92 0.72], 'FontSize',12, 'FontWeight','bold');
+title(ax13a, 'Design B: VCSEL (OPV314YAT, 5 k\Omega) - Open 3D Eye', 'Color',[0.35 0.92 0.72], 'FontSize',12, 'FontWeight','bold');
 
 % Tile 2: Design A (LED)
 ax13b = nexttile(tl13, 2);
@@ -187,7 +187,7 @@ view(ax13b, -34, 42); grid(ax13b, 'on');
 xlabel(ax13b, 'Normalized Time (UI)', 'Color',TXT_PRI, 'FontWeight','bold');
 ylabel(ax13b, 'TIA Output Voltage (mV)', 'Color',TXT_PRI, 'FontWeight','bold');
 zlabel(ax13b, 'Normalized Trace Density', 'Color',TXT_PRI, 'FontWeight','bold');
-title(ax13b, 'Design A — LED (OPF372A, 20 k\Omega): 4.89 ns Chromatic ISI Closure', 'Color',[1.0 0.72 0.25], 'FontSize',12, 'FontWeight','bold');
+title(ax13b, 'Design A: LED (OPF372A, 20 k\Omega) - 4.89 ns Chromatic ISI Closure', 'Color',[1.0 0.72 0.25], 'FontSize',12, 'FontWeight','bold');
 
 sgtitle(f13, 'MATLAB R2021a 3D Eye-Diagram Probability Density Terrain (100 Mbps, 1.0 km OM3)', ...
     'Color',TXT_PRI, 'FontSize',14, 'FontWeight','bold');
@@ -253,7 +253,7 @@ scatter3(ax14, -7.82, 25, 4.0, 120, [1.0 0.22 0.35], 'filled', 'MarkerEdgeColor'
 
 text(ax14, -22.5, 48, 45.2, {'\bf5 k\Omega Selected (Cyan):','Linear @ P_r = -7.82 dBm','V_1 = 0.826 V < 1.50 V'}, ...
     'Color',[0.82 0.98 1.0],'FontSize',10,'BackgroundColor',[0.04 0.14 0.22],'EdgeColor',[0.18 0.85 1.0],'Margin',5);
-text(ax14, -13.0, 10, 15, {'\bf20 k\Omega Overload Cliff (Red):','Clips above -11.25 dBm!','Unclipped V_1 = 3.31 V > 1.50 V'}, ...
+text(ax14, -13.0, 10, 15, {'\bf20 k\Omega Overload Cliff (Red):','Clips above -11.25 dBm','Unclipped V_1 = 3.31 V > 1.50 V'}, ...
     'Color',[1.0 0.86 0.88],'FontSize',10,'BackgroundColor',[0.16 0.04 0.06],'EdgeColor',[0.95 0.28 0.40],'Margin',5);
 
 lighting(ax14, 'gouraud'); camlight(ax14, 'headlight'); camlight(ax14, 'left');
@@ -263,9 +263,9 @@ zlim(ax14, [0 48]);
 xlabel(ax14, 'Received Optical Power P_r (dBm)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
 ylabel(ax14, 'Ambient Temperature T (°C)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
 zlabel(ax14, 'Effective Q-Factor (Capped at 42)', 'Color',TXT_PRI, 'FontWeight','bold', 'FontSize',12);
-title(ax14, 'MATLAB R2021a 3D TIA Linearity Envelope — Why 5 k\Omega Beats 20 k\Omega at -7.82 dBm', ...
+title(ax14, 'MATLAB R2021a 3D TIA Linearity Envelope: 5 k\Omega vs. 20 k\Omega at -7.82 dBm', ...
     'Color',TXT_PRI, 'FontSize',13.5, 'FontWeight','bold');
-legend(ax14, {'OPA857 — 5 k\Omega Mode (Linear Safe)', 'OPA857 — 20 k\Omega Mode (Overload Cliff > -11.25 dBm)', ...
+legend(ax14, {'OPA857 (5 k\Omega Mode, Linear Safe)', 'OPA857 (20 k\Omega Mode, Overload Cliff > -11.25 dBm)', ...
     'Nominal Rx Operating Line (-7.82 dBm)'}, 'TextColor',TXT_PRI, 'Color',[0.05 0.08 0.14], 'EdgeColor',GRID_C, 'Location','northwest');
 
 exportgraphics(f14, fullfile(figDir, 'fig14_matlab3d_tia_thermal_envelope.png'), 'Resolution',300, 'BackgroundColor',BG_FIG);
@@ -312,7 +312,7 @@ view(ax15a, -28, 30); grid(ax15a, 'on'); zlim(ax15a, [0 1.1]);
 xlabel(ax15a, 'Time Offset (ns) [Bit Window = \pm5 ns]', 'Color',TXT_PRI, 'FontWeight','bold');
 ylabel(ax15a, 'OM3 Fiber Distance z (km)', 'Color',TXT_PRI, 'FontWeight','bold');
 zlabel(ax15a, 'Normalized Optical Pulse', 'Color',TXT_PRI, 'FontWeight','bold');
-title(ax15a, 'Design B — VCSEL (\Delta\lambda = 0.6 nm): Pulse Stays Inside 10 ns Slot', 'Color',[0.30 0.92 1.0], 'FontSize',11.5, 'FontWeight','bold');
+title(ax15a, 'Design B: VCSEL (\Delta\lambda = 0.6 nm) - Pulse Confined to 10 ns Slot', 'Color',[0.30 0.92 1.0], 'FontSize',11.5, 'FontWeight','bold');
 
 ax15b = nexttile(tl15, 2);
 wf2 = waterfall(ax15b, TTp, ZZp, P_led);
@@ -322,12 +322,12 @@ plot3(ax15b, [-5 -5], [0 1], [0 0], '--', 'Color',[1.0 0.30 0.35], 'LineWidth',1
 plot3(ax15b, [ 5  5], [0 1], [0 0], '--', 'Color',[1.0 0.30 0.35], 'LineWidth',1.6);
 set(ax15b, 'Color',BG_AX, 'XColor',TXT_DIM, 'YColor',TXT_DIM, 'ZColor',TXT_DIM, 'GridColor',GRID_C, 'GridAlpha',0.55, 'FontName','Segoe UI', 'FontSize',10);
 view(ax15b, -28, 30); grid(ax15b, 'on'); zlim(ax15b, [0 1.1]);
-xlabel(ax15b, 'Time Offset (ns) [Spills Beyond \pm5 ns!]', 'Color',TXT_PRI, 'FontWeight','bold');
+xlabel(ax15b, 'Time Offset (ns) [Spills Beyond \pm5 ns]', 'Color',TXT_PRI, 'FontWeight','bold');
 ylabel(ax15b, 'OM3 Fiber Distance z (km)', 'Color',TXT_PRI, 'FontWeight','bold');
 zlabel(ax15b, 'Normalized Optical Pulse', 'Color',TXT_PRI, 'FontWeight','bold');
-title(ax15b, 'Design A — LED (\Delta\lambda = 50 nm): Severe Chromatic Spill (ISI)', 'Color',[1.0 0.72 0.25], 'FontSize',11.5, 'FontWeight','bold');
+title(ax15b, 'Design A: LED (\Delta\lambda = 50 nm) - Chromatic Spillover (ISI)', 'Color',[1.0 0.72 0.25], 'FontSize',11.5, 'FontWeight','bold');
 
-sgtitle(f15, 'MATLAB R2021a 3D Waterfall — Chromatic & Modal Pulse Evolution Across 1.0 km OM3', ...
+sgtitle(f15, 'MATLAB R2021a 3D Waterfall: Chromatic & Modal Pulse Evolution Across 1.0 km OM3', ...
     'Color',TXT_PRI, 'FontSize',14, 'FontWeight','bold');
 
 exportgraphics(f15, fullfile(figDir, 'fig15_matlab3d_pulse_evolution.png'), 'Resolution',300, 'BackgroundColor',BG_FIG);

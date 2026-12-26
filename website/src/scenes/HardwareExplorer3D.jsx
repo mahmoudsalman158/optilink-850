@@ -78,13 +78,13 @@ export const HARDWARE_MODULES = [
     color: '#059669',
     nameEn: 'Silicon PIN Photodiode',
     nameAr: 'الكاشف الضوئي Si PIN',
-    part: 'TT Electronics OPF432 (ST Receptacle) — BPW34 Rejected',
+    part: 'TT Electronics OPF432 (ST Receptacle), BPW34 Rejected',
     price: '$32.00 USD',
     rows: [
       ['Responsivity @ 850 nm', 'R = 0.55 A/W typ. (Quantum Efficiency η = 80.2%)'],
       ['Junction Capacitance', 'C_T = 1.5 pF @ V_R = 5 V (matches OPA857 test spec)'],
       ['Speed / Dark Current', 't_r = 2.0 ns (175 MHz)  |  I_d = 0.1 nA @ 25 °C'],
-      ['Rejected Alternative', 'BPW34 (40–70 pF, t_r > 20 ns, BW < 15 MHz — fails 100 Mbps)']
+      ['Rejected Alternative', 'BPW34 (40 to 70 pF, t_r > 20 ns, BW < 15 MHz, fails 100 Mbps)']
     ],
     whyEn: 'Low 1.5 pF capacitance directly matches TI OPA857 closed-loop bandwidth ratings while delivering high 850 nm responsivity.',
     whyAr: 'سعته المنخفضة 1.5 pF مطابقة لمواصفات OPA857 بعكس BPW34 (سعة 40–70 pF) الذي يفشل تماماً عند 100 Mbps.'

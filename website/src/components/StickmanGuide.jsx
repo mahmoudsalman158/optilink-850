@@ -140,7 +140,7 @@ export default function StickmanGuide({
         <>
           <line x1="46" y1="45" x2="20" y2="48" stroke={strokeCol} strokeWidth="2.8" strokeLinecap="round" />
           <line x1="46" y1="45" x2="78" y2="48" stroke={strokeCol} strokeWidth="2.8" strokeLinecap="round" />
-          <text x="72" y="34" fill="#fbbf24" fontSize="9.5" fontFamily="JetBrains Mono, monospace" fontWeight="700">4.89 ns!</text>
+          <text x="72" y="34" fill="#fbbf24" fontSize="9.5" fontFamily="JetBrains Mono, monospace" fontWeight="700">4.89 ns</text>
         </>
       )}
 

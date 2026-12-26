@@ -69,7 +69,7 @@ export default function LedVsVcselBattle({ lang, t }) {
         ctx.textAlign = 'left';
         ctx.fillText('z = 0.0 km (Tx)', 30, yCenter + 39);
         ctx.textAlign = 'right';
-        ctx.fillText(isVcsel ? 'z = 1.0 km (Rx): t_r = 3.50 ns · Open Eye' : 'z = 1.0 km (Rx): t_r = 8.71 ns · ISI Overlap!', W - 30, yCenter + 39);
+        ctx.fillText(isVcsel ? 'z = 1.0 km (Rx): t_r = 3.50 ns · Open Eye' : 'z = 1.0 km (Rx): t_r = 8.71 ns · ISI Overlap', W - 30, yCenter + 39);
         ctx.textAlign = 'left';
       };
 

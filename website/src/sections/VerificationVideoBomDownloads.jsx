@@ -83,8 +83,8 @@ export default function VerificationVideoBomDownloads({ lang, t }) {
                 compact
                 mood="director"
                 accentColor="#fb7185"
-                caption={lang === 'ar' ? 'أكشن! 🎬 سينما الـ Stickman بـ 60 إطار/ثانية' : 'Action! 🎬 Stickman Photonics Cinema (60 fps)'}
-                subcaption={lang === 'ar' ? 'اضغط على أي فصل تحت الفيديو عشان تنط مباشرة لأهم لحظة في القصة.' : 'Use the chapter markers below the screen to jump straight to key engineering scenes.'}
+                caption={lang === 'ar' ? 'عرض فيديو الـ Stickman بدقة 1080p ومعدل 60 إطار/ثانية' : 'Stickman Explainer Walkthrough (1080p, 60 fps)'}
+                subcaption={lang === 'ar' ? 'اختر أي فصل أسفل الفيديو للانتقال المباشر إلى الجزء المطلوب.' : 'Select any chapter marker below the player to jump directly to key scenes.'}
               />
             </div>
           </div>

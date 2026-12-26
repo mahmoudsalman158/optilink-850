@@ -84,10 +84,10 @@ export default function Analytics3DSection({ lang, t, embedded = false }) {
       const key = subMode === 'led' ? 'led_isi' : subMode === 'op' ? 'vcsel_op' : 'vcsel_near_sens';
       const d = datasets.eye[key];
       title = key === 'led_isi'
-        ? `3D Eye Persistence Density — Design A LED @ ${d.Pr_dBm} dBm (Dual-Track ISI Closure)`
+        ? `3D Eye Persistence Density: Design A LED @ ${d.Pr_dBm} dBm (Dual-Track ISI Closure)`
         : key === 'vcsel_op'
-          ? `3D Eye Persistence Density — Design B VCSEL @ Operating Point (${d.Pr_dBm} dBm)`
-          : `3D Eye Persistence Density — Design B VCSEL Near Sensitivity (${d.Pr_dBm} dBm)`;
+          ? `3D Eye Persistence Density: Design B VCSEL @ Operating Point (${d.Pr_dBm} dBm)`
+          : `3D Eye Persistence Density: Design B VCSEL Near Sensitivity (${d.Pr_dBm} dBm)`;
       traces = [{
         type: 'surface', x: d.t_ui, y: d.v_mV, z: d.density,
         colorscale: key === 'led_isi' ? 'Inferno' : 'Cividis',
@@ -117,8 +117,8 @@ export default function Analytics3DSection({ lang, t, embedded = false }) {
       const d = datasets.mode;
       const isVcsel = subMode !== 'led';
       title = isVcsel
-        ? 'Corning OM3 50/125 µm Core — VCSEL Restricted Launch (Low-Order LP₀₁/LP₁₁ · EMB 2000 MHz·km)'
-        : 'Corning OM3 50/125 µm Core — LED Overfilled Launch (High-Order Modes · OFL 1500 MHz·km)';
+        ? 'Corning OM3 50/125 µm Core: VCSEL Restricted Launch (Low-Order LP₀₁/LP₁₁ · EMB 2000 MHz·km)'
+        : 'Corning OM3 50/125 µm Core: LED Overfilled Launch (High-Order Modes · OFL 1500 MHz·km)';
       traces = [{
         type: 'surface', x: d.xy_um, y: d.xy_um, z: isVcsel ? d.intensity_vcsel : d.intensity_led,
         colorscale: isVcsel ? 'Plasma' : 'YlOrRd',

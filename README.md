@@ -1,10 +1,10 @@
 <div align="center">
 
-<img src="docs/readme-banner.png" alt="OptiLink 850 — 100 Mbps, 1 km, 850 nm Optical Fiber Communication System" width="100%" />
+<img src="docs/readme-banner.png" alt="OptiLink 850: 100 Mbps, 1 km, 850 nm Optical Fiber Communication System" width="100%" />
 
-# OptiLink 850 — 100 Mbps, 1 km, 850 nm Optical Fiber Communication System
+# OptiLink 850: 100 Mbps, 1 km, 850 nm Optical Fiber Communication System
 
-*Department of Electronics & Electrical Communications Engineering — Faculty of Engineering, Zagazig University*  
+*Department of Electronics & Electrical Communications Engineering, Faculty of Engineering, Zagazig University*  
 **Authors:** Mahmoud Mohamed Ahmed Abd Rabbo Soliman &nbsp;·&nbsp; Ammar Yasser El-Sayed Abdallah  
 **Supervised by:** Dr. Reem Hamada
 

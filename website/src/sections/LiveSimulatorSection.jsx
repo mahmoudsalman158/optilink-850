@@ -2,11 +2,12 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle, Volume2, RotateCcw } from 'lucide-react';
 import { PRESETS, evaluateOpticalLink, synthesizeLiveEye } from '../engine/opticalEngine';
 import { soundEngine } from '../audio/soundEngine';
-import StickmanGuide from '../components/StickmanGuide';
+import { StickmanBenchStage } from '../components/StickmanLabCanvas';
 
 export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
   const [cfg, setCfg] = useState({ ...PRESETS.vcsel });
   const [scopeMode, setScopeMode] = useState('eye'); // 'eye' | 'wave'
+  const [cursorPt, setCursorPt] = useState(null); // Live oscilloscope measurement reticle { x, y }
   const scopeRef = useRef(null);
   const berRef = useRef(null);
   const specRef = useRef(null);
@@ -22,7 +23,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     prevSatRef.current = metrics.saturated;
   }, [metrics.saturated]);
 
-  // 1. CH1 Main Oscilloscope Canvas: 2-UI Eye Diagram OR Live Time-Domain Waveform
+  // 1. CH1 Main Phosphor Oscilloscope Canvas with Interactive Hover Measurement Cursors
   useEffect(() => {
     const canvas = scopeRef.current;
     if (!canvas) return;
@@ -43,8 +44,8 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     const maxY = Math.max(eyeData.maxY_mV, metrics.saturated ? 1650 : 20);
     const minY = -0.08 * maxY;
     const toY = (v) => padT + pH * (1 - (v - minY) / (maxY - minY));
+    const fromY = (py) => minY + (1 - (py - padT) / pH) * (maxY - minY);
 
-    // Precision graticule (8 x 4 divisions)
     ctx.strokeStyle = 'rgba(148,163,184,0.12)';
     ctx.lineWidth = 1;
     for (let i = 0; i <= 8; i++) {
@@ -104,12 +105,10 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
         ctx.fillText(lbl, padL + (i / 4) * pW, H - 9);
       });
     } else {
-      // Time-domain waveform: overlay Tx NRZ reference (slate) + Filtered Rx TIA voltage (cyan/amber)
       const seq = eyeData.traces.slice(0, 6).flatMap((seg) => seg.slice(0, Math.floor(seg.length / 2)));
       const bits = eyeData.bits.slice(0, 6);
       const len = Math.max(seq.length - 1, 1);
 
-      // Tx ideal NRZ reference overlay
       ctx.strokeStyle = 'rgba(148,163,184,0.45)';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
@@ -123,7 +122,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
       });
       ctx.stroke();
 
-      // Filtered Rx TIA signal
       ctx.strokeStyle = metrics.saturated ? '#f87171' : cfg.source === 'vcsel' ? '#38bdf8' : '#fbbf24';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -152,9 +150,40 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
       const val = minY + (1 - j / 4) * (maxY - minY);
       ctx.fillText(`${val.toFixed(0)}`, padL - 6, padT + (j / 4) * pH + 3.5);
     }
-  }, [eyeData, cfg.source, cfg.Rb_Mbps, metrics.saturated, metrics.V1_mV, metrics.V0_mV, scopeMode]);
 
-  // 2. CH2 Live BER vs. Received Power Curve with Real-Time Operating Point Crosshair!
+    // Interactive Tektronix-style Measurement Crosshair Cursor
+    if (cursorPt && cursorPt.x >= padL && cursorPt.x <= padL + pW && cursorPt.y >= padT && cursorPt.y <= padT + pH) {
+      const mx = cursorPt.x;
+      const my = cursorPt.y;
+      const mv = fromY(my);
+      const fracX = (mx - padL) / pW;
+      const timeLbl = scopeMode === 'eye'
+        ? `${(fracX * 2.0).toFixed(2)} UI (${((fracX * 2000) / cfg.Rb_Mbps).toFixed(1)} ns)`
+        : `${((fracX * 6000) / cfg.Rb_Mbps).toFixed(1)} ns`;
+
+      ctx.strokeStyle = 'rgba(56,189,248,0.65)';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, padT + pH); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(padL, my); ctx.lineTo(padL + pW, my); ctx.stroke();
+      ctx.setLineDash([]);
+
+      const boxW = 196;
+      const bx = mx + 12 + boxW > W ? mx - boxW - 10 : mx + 10;
+      const by = Math.max(padT + 4, Math.min(padT + pH - 42, my - 18));
+      ctx.fillStyle = 'rgba(6, 10, 20, 0.92)';
+      ctx.strokeStyle = 'rgba(56,189,248,0.55)';
+      ctx.fillRect(bx, by, boxW, 38);
+      ctx.strokeRect(bx, by, boxW, 38);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`t: ${timeLbl}`, bx + 8, by + 15);
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText(`V: ${mv.toFixed(1)} mV (ΔV_th ${(mv - eyeData.Vth_mV).toFixed(0)})`, bx + 8, by + 30);
+    }
+  }, [eyeData, cfg.source, cfg.Rb_Mbps, metrics.saturated, metrics.V1_mV, metrics.V0_mV, scopeMode, cursorPt]);
+
+  // 2. CH2 Live BER vs. Received Power Curve
   useEffect(() => {
     const canvas = berRef.current;
     if (!canvas) return;
@@ -177,7 +206,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     const toX = (p) => padL + ((Math.min(Math.max(p, minP), maxP) - minP) / (maxP - minP)) * pW;
     const toY = (lb) => padT + ((maxLog - Math.min(Math.max(lb, minLog), maxLog)) / (maxLog - minLog)) * pH;
 
-    // Grid
     ctx.strokeStyle = 'rgba(148,163,184,0.12)';
     for (let p = -40; p <= -10; p += 10) {
       ctx.beginPath(); ctx.moveTo(toX(p), padT); ctx.lineTo(toX(p), padT + pH); ctx.stroke();
@@ -186,13 +214,11 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
       ctx.beginPath(); ctx.moveTo(padL, toY(lb)); ctx.lineTo(padL + pW, toY(lb)); ctx.stroke();
     });
 
-    // Target BER = 10^-9 line
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = '#10b981';
     ctx.beginPath(); ctx.moveTo(padL, toY(-9)); ctx.lineTo(padL + pW, toY(-9)); ctx.stroke();
     ctx.setLineDash([]);
 
-    // Sweep curve across P_r keeping current L_km, Rb, temp, tia, source fixed
     ctx.beginPath();
     let started = false;
     for (let i = 0; i <= 60; i++) {
@@ -209,7 +235,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     ctx.lineWidth = 2.0;
     ctx.stroke();
 
-    // Live operating point marker
     const opLog = Math.log10(Math.max(metrics.BER_op, 1e-14));
     const ox = toX(metrics.Pr_dBm);
     const oy = toY(opLog);
@@ -219,7 +244,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     ctx.beginPath(); ctx.arc(ox, oy, 5, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
 
-    // Labels
     ctx.fillStyle = '#94a3b8';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
@@ -228,7 +252,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     [-40, -30, -20, -10].forEach((p) => ctx.fillText(`${p}`, toX(p), H - 8));
   }, [cfg, metrics]);
 
-  // 3. CH3 Optical Source Spectrum Inset (800-900 nm)
+  // 3. CH3 Optical Source Spectrum Inset
   useEffect(() => {
     const canvas = specRef.current;
     if (!canvas) return;
@@ -247,7 +271,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     const pW = W - padL - padR;
     const pH = H - padT - padB;
     const isVcsel = cfg.source === 'vcsel';
-    const sigmaNm = isVcsel ? 1.2 : 21.2; // Visual FWHM 50 nm for LED vs sharp VCSEL line
+    const sigmaNm = isVcsel ? 1.2 : 21.2;
 
     ctx.strokeStyle = 'rgba(148,163,184,0.14)';
     [800, 825, 850, 875, 900].forEach((lam, i) => {
@@ -275,7 +299,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
     ctx.fillStyle = isVcsel ? '#fda4af' : '#fcd34d';
     ctx.font = '600 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(isVcsel ? 'Δλ = 0.6 nm (t_chrom = 0.06 ns/km)' : 'Δλ = 50 nm (t_chrom = 4.89 ns/km!)', padL + 6, padT + 12);
+    ctx.fillText(isVcsel ? 'Δλ = 0.6 nm (t_chrom = 0.06 ns/km)' : 'Δλ = 50 nm (t_chrom = 4.89 ns/km)', padL + 6, padT + 12);
   }, [cfg.source]);
 
   const applyPreset = (preset, overrides = {}) => {
@@ -297,7 +321,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
   ];
 
   return (
-    <section id="simulator">
+    <section id="simulator" style={{ paddingTop: 28 }}>
       <div className="container">
         <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 14 }}>
           <div>
@@ -310,14 +334,12 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
               <Volume2 size={15} /> {lang === 'ar' ? 'صوت البتات' : 'Acoustic Probe'}
             </button>
             <button className="btn btn-outline" onClick={() => applyPreset('vcsel')}>
-              <RotateCcw size={15} /> {lang === 'ar' ? 'إعادة للوضع القياسي' : 'Nominal VCSEL'}
+              <RotateCcw size={15} /> {lang === 'ar' ? 'الوضع القياسي' : 'Nominal VCSEL'}
             </button>
           </div>
         </div>
 
-        {/* Benchtop Optical Communications Analyzer Frame */}
         <div className="instrument-frame">
-          {/* Instrument Front-Panel Status Header */}
           <div className="instrument-bar">
             <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
               <span style={{ fontWeight: 700, color: '#fff', letterSpacing: '0.04em' }}>OPTILINK-850 ANALYZER</span>
@@ -325,15 +347,14 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                 <span className="inst-led" style={{ background: metrics.saturated ? '#ef4444' : '#10b981' }} />
                 TIA: {cfg.tia_kOhm} kΩ ({metrics.saturated ? 'OVERLOAD' : 'LINEAR'})
               </span>
-              <span style={{ color: '#94a3b8' }}>B_n,rx = {metrics.Bn_rx_MHz.toFixed(1)} MHz</span>
+              <span style={{ color: '#94a3b8' }}>B_n,rx = {metrics.Bn_rx_MHz.toFixed(1)} MHz · Hover CH1 for Cursors</span>
             </div>
             <span className={`badge ${metrics.overallPass ? 'badge-inst-pass' : 'badge-inst-fail'}`}>
               {metrics.overallPass ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-              {metrics.overallPass ? 'PASS · BER ≤ 10⁻⁹' : metrics.saturated ? 'FAIL · TIA SATURATION' : !metrics.bwPass ? 'FAIL · ISI / BW LIMIT' : 'FAIL · MARGIN < 0 dB'}
+              {metrics.overallPass ? 'PASS · BER <= 10⁻⁹' : metrics.saturated ? 'FAIL · TIA SATURATION' : !metrics.bwPass ? 'FAIL · ISI / BW LIMIT' : 'FAIL · MARGIN < 0 dB'}
             </span>
           </div>
 
-          {/* Saturation Hardware Alert */}
           {metrics.saturated && (
             <div style={{
               padding: '11px 18px', background: 'rgba(185,28,28,0.28)', borderBottom: '1px solid #ef4444',
@@ -351,9 +372,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
             </div>
           )}
 
-          {/* Main Benchtop Split: Controls (Left) + Dual Scope & Live BER/Spectrum (Right) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 0.85fr) minmax(0, 1.55fr)' }} className="scope-grid">
-            {/* Control Deck */}
             <div style={{ padding: 20, borderInlineEnd: '1px solid rgba(148,163,184,0.16)', display: 'flex', flexDirection: 'column', gap: 16 }}>
               <div>
                 <div className="mono" style={{ fontSize: '0.68rem', color: '#94a3b8', marginBottom: 6 }}>OPTICAL SOURCE MODULE</div>
@@ -412,10 +431,8 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
               </div>
             </div>
 
-            {/* Right Dual-Screen Display */}
             <div style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.95fr)', gap: 14 }} className="subscope-grid">
-                {/* CH1 Main Scope */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <span className="mono" style={{ fontSize: '0.72rem', color: '#38bdf8', fontWeight: 700 }}>
@@ -426,10 +443,17 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                       <button className={`btn btn-inst ${scopeMode === 'wave' ? 'active' : ''}`} style={{ padding: '3px 8px', fontSize: '0.7rem' }} onClick={() => setScopeMode('wave')}>Waveform</button>
                     </div>
                   </div>
-                  <canvas ref={scopeRef} style={{ width: '100%', height: 280, borderRadius: 8, border: '1px solid rgba(148,163,184,0.2)', display: 'block' }} />
+                  <canvas
+                    ref={scopeRef}
+                    onMouseMove={(e) => {
+                      const r = e.currentTarget.getBoundingClientRect();
+                      setCursorPt({ x: e.clientX - r.left, y: e.clientY - r.top });
+                    }}
+                    onMouseLeave={() => setCursorPt(null)}
+                    style={{ width: '100%', height: 280, borderRadius: 8, border: '1px solid rgba(148,163,184,0.2)', display: 'block', cursor: 'crosshair' }}
+                  />
                 </div>
 
-                {/* CH2 BER Cursor + CH3 Optical Spectrum */}
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div>
                     <div className="mono" style={{ fontSize: '0.7rem', color: '#10b981', fontWeight: 700, marginBottom: 4 }}>
@@ -446,7 +470,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                 </div>
               </div>
 
-              {/* 6 LCD Instrument Readouts */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }} className="lcd-row">
                 {[
                   ['P_r (AVG)', `${metrics.Pr_dBm.toFixed(2)} dBm`, '#38bdf8'],
@@ -463,7 +486,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                 ))}
               </div>
 
-            <div style={{ background: '#070d19', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.16)' }}>
+              <div style={{ background: '#070d19', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.16)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: '0.7rem', color: '#cbd5e1' }} className="mono">
                   <span>VARIANCE-SUMMED NOISE BREAKDOWN (σ₁ = {n.total1.toFixed(2)} nA_rms)</span>
                   <span style={{ color: '#94a3b8' }}>Sens: {metrics.sens_dBm.toFixed(2)} dBm</span>
@@ -483,26 +506,26 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                 </div>
               </div>
 
-              {/* Live Reactive Stickman Bench Assistant */}
-              <StickmanGuide
+              {/* 60 fps Kinematic Stickman Bench Monitor (Zero AI exclamation marks) */}
+              <StickmanBenchStage
                 compact
-                mood={metrics.saturated ? 'panic' : !metrics.bwPass ? 'stretched' : metrics.overallPass ? 'celebrate' : 'walk'}
+                mood={metrics.saturated ? 'overload' : !metrics.bwPass ? 'stretched' : metrics.overallPass ? 'pass' : 'walk'}
                 accentColor={metrics.saturated ? '#f43f5e' : !metrics.bwPass ? '#f59e0b' : '#10b981'}
                 caption={
                   metrics.saturated
-                    ? (lang === 'ar' ? 'الحق! مكبر OPA857 اتشبّع عند 20 kΩ!' : 'WHOA! OPA857 TIA Overload at 20 kΩ!')
+                    ? (lang === 'ar' ? 'تحذير تشبّع: مكبر OPA857 تجاوز سقف 1.50 V عند 20 kΩ' : 'TIA Overload: OPA857 clips at 1.50 V rail in 20 kΩ mode')
                     : !metrics.bwPass
-                      ? (lang === 'ar' ? `النبضة اتشدّت لـ ${metrics.tr_sys_ns.toFixed(2)} ns! ده تشتت لوني ISI!` : `Pulse smeared to ${metrics.tr_sys_ns.toFixed(2)} ns — Chromatic ISI!`)
+                      ? (lang === 'ar' ? `تمدد نبضي (${metrics.tr_sys_ns.toFixed(2)} ns): تشتت لوني ISI يتجاوز حد 7.0 ns` : `Pulse Spread (${metrics.tr_sys_ns.toFixed(2)} ns): Chromatic ISI exceeds 7.0 ns limit`)
                       : metrics.overallPass
-                        ? (lang === 'ar' ? `تمام يا هندسة! عين مفتوحة وهامش +${metrics.margin_dB.toFixed(1)} dB وصفر أخطاء!` : `Crystal-clear eye! +${metrics.margin_dB.toFixed(1)} dB margin & BER ≤ 10⁻⁹!`)
-                        : (lang === 'ar' ? 'القدرة المستقبلة أقل من الحساسية — ارفع P_t أو قلّل المسافة!' : 'Received power fell below sensitivity — boost P_t or shorten L!')
+                        ? (lang === 'ar' ? `حالة التشغيل سليمة: عين مفتوحة وهامش +${metrics.margin_dB.toFixed(1)} dB` : `Nominal Link Lock: Open eye with +${metrics.margin_dB.toFixed(1)} dB power margin`)
+                        : (lang === 'ar' ? 'القدرة المستقبلة أقل من حد الحساسية المطلوب' : 'Received optical power below receiver sensitivity threshold')
                 }
                 subcaption={
                   metrics.saturated
-                    ? (lang === 'ar' ? `الخرج ${metrics.V1_unclipped_V.toFixed(2)} V أكبر من سقف 1.50 V — اضغط "Engage 5 kΩ Mode" فوراً.` : `Unclipped V₁ = ${metrics.V1_unclipped_V.toFixed(2)} V exceeds 1.50 V rail — switch feedback to 5 kΩ.`)
+                    ? (lang === 'ar' ? `الجهد غير المقصوص ${metrics.V1_unclipped_V.toFixed(2)} V. استخدم زر Engage 5 kΩ Mode للعودة للمنطقة الخطية.` : `Unclipped peak is ${metrics.V1_unclipped_V.toFixed(2)} V. Engage 5 kΩ mode to restore linear headroom.`)
                     : !metrics.bwPass
-                      ? (lang === 'ar' ? 'جرّب تقلب للـ VCSEL عشان الطيف يضيق لـ 0.6 nm والعين تتفتح.' : 'Switch optical source to VCSEL (Δλ = 0.6 nm) to collapse chromatic spread.')
-                      : (lang === 'ar' ? 'كل المؤشرات داخل المواصفات — تقدر تسحب أي سلايدر وتراقب رد الفعل لحظياً.' : 'All link budgets nominal — drag any slider or click Acoustic Probe to test edge cases.')
+                      ? (lang === 'ar' ? 'التبديل إلى VCSEL يخفض العرض الطيفي إلى 0.6 nm ويفتح العين بالكامل.' : 'Select VCSEL (0.6 nm linewidth) to collapse chromatic dispersion spread.')
+                      : (lang === 'ar' ? 'مرّر الماوس فوق شاشة CH1 لقياس الجهد والزمن بدقة عند أي نقطة.' : 'Hover over CH1 scope screen to measure exact voltage and timing with live cursors.')
                 }
               />
             </div>

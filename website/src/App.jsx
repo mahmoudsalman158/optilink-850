@@ -6,7 +6,7 @@ import {
 import { T, TEAM } from './i18n/translations';
 import { soundEngine } from './audio/soundEngine';
 import PhotonCursorLayer from './components/PhotonCursorLayer';
-import StickmanGuide from './components/StickmanGuide';
+import { StickmanBenchStage, ChromaticFootraceCanvas } from './components/StickmanLabCanvas';
 import HeroFiberScene from './scenes/HeroFiberScene';
 import HardwareExplorer3D from './scenes/HardwareExplorer3D';
 import PhotonJourney from './sections/PhotonJourney';
@@ -34,6 +34,7 @@ export default function App() {
   const [soundOn, setSoundOn] = useState(false);
   const [lang, setLang] = useState('en');
   const [heroSource, setHeroSource] = useState('vcsel');
+  const [probeZ, setProbeZ] = useState(0.5);
 
   const t = T[lang];
 
@@ -47,8 +48,19 @@ export default function App() {
       const h = window.location.hash.replace('#', '');
       if (WORKSPACES.some((w) => w.id === h)) setActiveWs(h);
     };
+    const onKey = (e) => {
+      if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) return;
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < WORKSPACES.length) {
+        switchWorkspace(WORKSPACES[idx].id);
+      }
+    };
     window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('hashchange', onHash);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const switchWorkspace = (wsId) => {
@@ -73,9 +85,13 @@ export default function App() {
   const currentIdx = WORKSPACES.findIndex((w) => w.id === activeWs);
   const nextWs = WORKSPACES[(currentIdx + 1) % WORKSPACES.length];
 
+  // Live optical telemetry along Hero 3D fiber probe z in [0, 1.0 km]
+  const isHeroVcsel = heroSource === 'vcsel';
+  const localPowerDbm = (isHeroVcsel ? -2.22 : -18.25) - 0.50 - 0.15 - (2.30 * probeZ) - (probeZ >= 0.99 ? 2.65 : 0);
+  const localChromNs = (97.81 * (isHeroVcsel ? 0.60 : 50.0) * probeZ) / 1000;
+
   return (
     <div style={{ position: 'relative', minHeight: '100vh', zIndex: 10 }}>
-      {/* Mouse-Interactive Optical Spotlight & Click Photon Sparks */}
       <PhotonCursorLayer />
 
       {/* ==================== STUDIO WORKSPACE NAVBAR ==================== */}
@@ -99,7 +115,6 @@ export default function App() {
             </div>
           </button>
 
-          {/* Clean Categorized 5-Workspace Switcher */}
           <div className="workspace-tabs" role="tablist" aria-label="OptiLink 850 Workspaces">
             {WORKSPACES.map((ws) => {
               const Icon = ws.icon;
@@ -144,154 +159,148 @@ export default function App() {
       {/* ==================== WORKSPACE 01: LAB OVERVIEW ==================== */}
       {activeWs === 'overview' && (
         <main key="overview" className="workspace-view">
-          <section id="hero" style={{ paddingTop: 22, paddingBottom: 42 }}>
-            <div className="container">
-              {/* Hero Header + Interactive Mouse-Tracking Stickman Companion */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.38fr) minmax(0, 0.82fr)', gap: 20, alignItems: 'center', marginBottom: 18 }} className="hero-top-grid">
-                <div>
-                  <div className="section-index">{t.hero.eyebrow}</div>
-                  <h1 style={{ fontSize: 'clamp(1.85rem, 3.3vw, 2.7rem)', fontWeight: 700, lineHeight: 1.15, marginBottom: 12, color: '#f8fafc' }}>
-                    {t.hero.title}
-                  </h1>
-                  <p style={{ color: '#94a3b8', fontSize: '0.98rem', marginBottom: 16 }}>
-                    {t.hero.lead}
-                  </p>
-
-                  {/* Authors & Supervision Pill */}
-                  <div className="glass-card" style={{
-                    display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px 18px',
-                    padding: '11px 16px', marginBottom: 18, fontSize: '0.86rem'
-                  }}>
-                    <div>
-                      <span style={{ color: '#64748b' }}>{lang === 'ar' ? 'إعداد: ' : 'Authors: '}</span>
-                      <strong style={{ color: '#f8fafc' }}>{lang === 'ar' ? TEAM.members[0].nameAr : TEAM.members[0].nameEn}</strong>
-                      <span style={{ color: '#475569' }}> &nbsp;|&nbsp; </span>
-                      <strong style={{ color: '#f8fafc' }}>{lang === 'ar' ? TEAM.members[1].nameAr : TEAM.members[1].nameEn}</strong>
-                    </div>
-                    <div style={{ color: '#38bdf8', fontWeight: 700 }}>
-                      {lang === 'ar' ? TEAM.supervisorAr : TEAM.supervisorEn}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-                    <button className="btn btn-ruby" onClick={() => switchWorkspace('optisystem')}>
-                      <Workflow size={16} /> {lang === 'ar' ? 'ابدأ رحلة قصة OptiSystem' : 'Launch OptiSystem Story'}
-                    </button>
-                    <button className="btn btn-primary" onClick={() => switchWorkspace('simulator')}>
-                      <Activity size={16} /> {t.hero.ctaSim}
-                    </button>
-                    <button className="btn btn-outline" onClick={() => switchWorkspace('matlab3d')}>
-                      <Box size={16} /> {lang === 'ar' ? 'استوديو MATLAB 3D' : 'MATLAB 3D Studio'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Charming Mouse-Tracking Stickman Photonics Engineer */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <StickmanGuide
-                    mood="laser"
-                    trackMouse
-                    accentColor="#38bdf8"
-                    caption={lang === 'ar' ? 'أهلاً بيك في معمل OptiLink 850! حرّك الماوس وشوف الليزر بيتابعك' : 'Welcome to OptiLink 850! Move your mouse — my 850 nm laser tracks you!'}
-                    subcaption={lang === 'ar'
-                      ? 'صممنا المشروع ده كمعمل تفاعلي متكامل: قصة OptiSystem + محاكي حي + Simulink الحقيقي + رسومات MATLAB 3D + فيلم الـ Stickman!'
-                      : 'Explore 5 organized studios above: OptiSystem Story Workbench, Live Oscilloscope & Simulink .slx, Native MATLAB 3D Studio, and our 60 fps Stickman Cinema.'}
-                  />
-                  {/* Quick 4-Card Workspace Jump Matrix */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                    {[
-                      { id: 'optisystem', lblEn: '02 · OptiSystem Story', lblAr: '02 · قصة OptiSystem', sub: '7 Chapters + Probes', col: '#fb7185' },
-                      { id: 'simulator', lblEn: '03 · Scope & Simulink', lblAr: '03 · السيميولينك والـ Eye', sub: 'Live 3-Ch + .slx Model', col: '#38bdf8' },
-                      { id: 'matlab3d', lblEn: '04 · MATLAB 3D Lab', lblAr: '04 · أسطح MATLAB 3D', sub: '4 Native 300 DPI + WebGL', col: '#34d399' },
-                      { id: 'deliverables', lblEn: '05 · Cinema & Files', lblAr: '05 · الفيديو والملفات', sub: '60fps Video + Report PDF', col: '#fbbf24' },
-                    ].map((tile) => (
-                      <button
-                        key={tile.id}
-                        className="glass-card"
-                        onClick={() => switchWorkspace(tile.id)}
-                        style={{
-                          padding: '10px 12px', textAlign: 'start', cursor: 'pointer',
-                          borderInlineStart: `3px solid ${tile.col}`
-                        }}
-                      >
-                        <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f8fafc' }}>
-                          {lang === 'ar' ? tile.lblAr : tile.lblEn}
-                        </div>
-                        <div className="mono" style={{ fontSize: '0.67rem', color: '#94a3b8', marginTop: 2 }}>{tile.sub}</div>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+          {/* FULL-BLEED CINEMATIC 3D OPTICAL FIBER STAGE */}
+          <section id="hero" style={{ padding: 0, borderBottom: '1px solid var(--border-subtle)', position: 'relative', overflow: 'hidden' }}>
+            {/* Background Edge-to-Edge 3D Optical Fiber Bench */}
+            <div style={{ position: 'relative', width: '100%', minHeight: 620, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div style={{ position: 'absolute', inset: 0, zIndex: 1 }}>
+                <Suspense fallback={<div style={{ width: '100%', height: '100%', background: '#050811' }} />}>
+                  <HeroFiberScene sourceMode={heroSource} probeZ={probeZ} />
+                </Suspense>
+                {/* Soft Vignette Gradient keeping top typography and bottom HUD razor-sharp while showcasing the gleaming 3D core in center */}
+                <div style={{
+                  position: 'absolute', inset: 0, pointerEvents: 'none',
+                  background: 'linear-gradient(180deg, rgba(5,8,17,0.88) 0%, rgba(5,8,17,0.32) 38%, rgba(5,8,17,0.12) 64%, rgba(5,8,17,0.88) 100%)'
+                }} />
               </div>
 
-              {/* Mouse-Parallax 3D Graded-Index Optical Fiber Bench + Macro Coupling Model */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.55fr) minmax(0, 0.85fr)', gap: 18, alignItems: 'stretch' }} className="hero-bench-grid">
-                <div className="instrument-frame" style={{ display: 'flex', flexDirection: 'column', minHeight: 390 }}>
-                  <div className="instrument-bar">
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, color: '#f8fafc', fontWeight: 700 }}>
-                      <span className="inst-led" style={{ background: heroSource === 'vcsel' ? '#f43f5e' : '#f59e0b' }} />
-                      3D GRADED-INDEX OM3 RAY-TRACING BENCH · MOUSE PARALLAX ACTIVE
-                    </span>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <button
-                        className={`btn btn-inst ${heroSource === 'vcsel' ? 'active-laser' : ''}`}
-                        onClick={() => { soundEngine.playClick(); setHeroSource('vcsel'); }}
-                      >
-                        VCSEL · Δλ=0.6 nm (In-Phase)
-                      </button>
-                      <button
-                        className={`btn btn-inst ${heroSource === 'led' ? 'active-amber' : ''}`}
-                        onClick={() => { soundEngine.playClick(); setHeroSource('led'); }}
-                      >
-                        LED · Δλ=50 nm (Chromatic Split)
-                      </button>
-                    </div>
-                  </div>
+              {/* TOP FLOATING ARCHITECTURAL HEADER OVER 3D STAGE */}
+              <div className="container" style={{ position: 'relative', zIndex: 2, paddingTop: 26, pointerEvents: 'none' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.35fr) minmax(0, 0.85fr)', gap: 22, alignItems: 'start' }} className="hero-top-grid">
+                  <div style={{ pointerEvents: 'auto' }}>
+                    <div className="section-index">{t.hero.eyebrow}</div>
+                    <h1 style={{ fontSize: 'clamp(1.85rem, 3.2vw, 2.65rem)', fontWeight: 700, lineHeight: 1.14, marginBottom: 10, color: '#f8fafc', textShadow: '0 4px 24px rgba(0,0,0,0.65)' }}>
+                      {t.hero.title}
+                    </h1>
+                    <p style={{ color: '#cbd5e1', fontSize: '0.94rem', maxWidth: 680, marginBottom: 14 }}>
+                      {t.hero.lead}
+                    </p>
 
-                  <div style={{ flex: 1, minHeight: 315, position: 'relative' }}>
-                    <Suspense fallback={<div style={{ height: 315, background: '#060a14' }} />}>
-                      <HeroFiberScene sourceMode={heroSource} />
-                    </Suspense>
-                    <div className="mono" style={{
-                      position: 'absolute', bottom: 10, left: 12, right: 12,
-                      display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6,
-                      fontSize: '0.7rem', color: '#cbd5e1', pointerEvents: 'none'
+                    <div style={{
+                      display: 'inline-flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 16px',
+                      padding: '8px 14px', borderRadius: 10, marginBottom: 14, fontSize: '0.83rem',
+                      background: 'rgba(9, 15, 29, 0.82)', border: '1px solid var(--border-subtle)', backdropFilter: 'blur(12px)'
                     }}>
-                      <span style={{ background: 'rgba(6,10,20,0.82)', padding: '3px 9px', borderRadius: 5, border: '1px solid rgba(56,189,248,0.28)' }}>
-                        {heroSource === 'vcsel'
-                          ? 'VCSEL (OPV314YAT): Low-order paraxial rays · t_chrom = 0.059 ns · Open Eye'
-                          : 'LED (OPF372A): 875 nm leads 825 nm (D = −97.8 ps/nm·km) · t_chrom = 4.89 ns ISI'}
-                      </span>
-                      <span style={{ background: 'rgba(6,10,20,0.82)', padding: '3px 9px', borderRadius: 5, color: '#94a3b8' }}>
-                        Move cursor to tilt · Drag to orbit
+                      <div>
+                        <span style={{ color: '#94a3b8' }}>{lang === 'ar' ? 'إعداد: ' : 'Authors: '}</span>
+                        <strong style={{ color: '#f8fafc' }}>{lang === 'ar' ? TEAM.members[0].nameAr : TEAM.members[0].nameEn}</strong>
+                        <span style={{ color: '#475569' }}> / </span>
+                        <strong style={{ color: '#f8fafc' }}>{lang === 'ar' ? TEAM.members[1].nameAr : TEAM.members[1].nameEn}</strong>
+                      </div>
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>
+                        {lang === 'ar' ? TEAM.supervisorAr : TEAM.supervisorEn}
                       </span>
                     </div>
-                  </div>
-                </div>
 
-                {/* Optical Sub-Assembly Cutaway Card */}
-                <div className="glass-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div className="mono" style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 700 }}>
-                    OPTICAL SUB-ASSEMBLY COUPLING MODEL
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                      <button className="btn btn-ruby" onClick={() => switchWorkspace('optisystem')}>
+                        <Workflow size={15} /> {lang === 'ar' ? 'قصة OptiSystem التفاعلية' : 'OptiSystem Story Workbench'}
+                      </button>
+                      <button className="btn btn-primary" onClick={() => switchWorkspace('simulator')}>
+                        <Activity size={15} /> {t.hero.ctaSim}
+                      </button>
+                      <button className="btn btn-outline" onClick={() => switchWorkspace('matlab3d')}>
+                        <Box size={15} /> {lang === 'ar' ? 'استوديو MATLAB 3D' : 'MATLAB 3D Studio'}
+                      </button>
+                    </div>
                   </div>
-                  <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border-subtle)', background: '#060a14' }}>
-                    <img
-                      src="./images/hero-macro.jpg"
-                      alt="850 nm VCSEL TO-can coupling via ball lens into 50/125 um OM3 core"
-                      style={{ width: '100%', height: 215, objectFit: 'cover', display: 'block' }}
+
+                  {/* Right Floating Kinematic 60 fps Stickman Companion (pointer tracks mouse!) */}
+                  <div style={{ pointerEvents: 'auto' }}>
+                    <StickmanBenchStage
+                      mood="laser"
+                      accentColor="#38bdf8"
+                      caption={lang === 'ar'
+                        ? 'مرشد المعمل البصري (شعاع 850 nm يتبع حركة المؤشر)'
+                        : 'Interactive Optical Guide (850 nm pointer tracks cursor)'}
+                      subcaption={lang === 'ar'
+                        ? 'اسحب مؤشر المسافة أسفل المشهد لفحص قدرة الفايبر والتشتت اللوني عند أي نقطة من 0 إلى 1.0 كم، أو استخدم الأرقام 1 إلى 5 للتنقل بين الاستوديوهات.'
+                        : 'Slide the fiber z-probe below to measure local power and chromatic spread from 0.0 to 1.0 km, or press keys 1 to 5 to jump between studios.'}
                     />
                   </div>
-                  <p style={{ fontSize: '0.83rem', color: '#cbd5e1', lineHeight: 1.55 }}>
-                    <strong style={{ color: '#f8fafc' }}>OPV314YAT VCSEL Coupling:</strong> Integrated ball lens focuses the narrow vertical cavity beam directly into the 50 µm parabolic-index core (NA = 0.20), coupling <strong className="mono" style={{ color: '#34d399' }}>−2.22 dBm</strong> at only 7.0 mA average current.
-                  </p>
-                  <div style={{ marginTop: 'auto', fontSize: '0.73rem', color: '#94a3b8', borderTop: '1px solid var(--border-subtle)', paddingTop: 8 }}>
-                    {t.hero.wavelengthNote}
-                  </div>
                 </div>
               </div>
 
-              {/* Verified KPI Strip */}
-              <div className="grid-4" style={{ marginTop: 18 }}>
+              {/* BOTTOM FLOATING 3D OPTICAL Z-PROBE HUD BAR */}
+              <div className="container" style={{ position: 'relative', zIndex: 2, paddingBottom: 20, paddingTop: 220, pointerEvents: 'none' }}>
+                <div
+                  dir="ltr"
+                  style={{
+                    pointerEvents: 'auto',
+                    display: 'grid', gridTemplateColumns: 'auto minmax(180px, 1fr) auto', alignItems: 'center', gap: 16,
+                    padding: '12px 18px', borderRadius: 12,
+                    background: 'rgba(6, 10, 20, 0.86)', border: '1px solid rgba(56,189,248,0.28)',
+                    backdropFilter: 'blur(14px)', boxShadow: '0 14px 36px rgba(0,0,0,0.48)'
+                  }}
+                  className="zprobe-hud"
+                >
+                  {/* Source Toggle */}
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button
+                      className={`btn btn-inst ${isHeroVcsel ? 'active-laser' : ''}`}
+                      onClick={() => { soundEngine.playClick(); setHeroSource('vcsel'); }}
+                    >
+                      VCSEL · Δλ = 0.6 nm
+                    </button>
+                    <button
+                      className={`btn btn-inst ${!isHeroVcsel ? 'active-amber' : ''}`}
+                      onClick={() => { soundEngine.playClick(); setHeroSource('led'); }}
+                    >
+                      LED · Δλ = 50 nm
+                    </button>
+                  </div>
+
+                  {/* Interactive Gliding 3D Fiber Z-Probe Slider */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.69rem', color: '#94a3b8' }}>
+                      <span>3D FIBER Z-PROBE POSITION</span>
+                      <span style={{ color: '#38bdf8', fontWeight: 700 }}>z = {probeZ.toFixed(2)} km / 1.00 km</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.01}
+                      value={probeZ}
+                      onChange={(e) => setProbeZ(parseFloat(e.target.value))}
+                      aria-label="3D Optical Fiber Z-Probe Position"
+                    />
+                  </div>
+
+                  {/* Real-Time Z-Probe Telemetry Readout */}
+                  <div style={{ display: 'flex', gap: 16 }} className="mono">
+                    <div>
+                      <div style={{ fontSize: '0.62rem', color: '#64748b' }}>LOCAL POWER P(z)</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: isHeroVcsel ? '#34d399' : '#fbbf24' }}>
+                        {localPowerDbm.toFixed(2)} dBm
+                      </div>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.62rem', color: '#64748b' }}>CHROMATIC Δt(z)</div>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: isHeroVcsel ? '#38bdf8' : '#fda4af' }}>
+                        {localChromNs.toFixed(isHeroVcsel ? 3 : 2)} ns
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* KPI STRIP + INTERACTIVE STICKMAN CHROMATIC DISPERSION FOOTRACE */}
+          <section style={{ paddingTop: 36 }}>
+            <div className="container">
+              <div className="grid-4" style={{ marginBottom: 28 }}>
                 {[
                   { icon: Gauge, lbl: 'OPTICAL POWER MARGIN', val: '+28.71 dB', sub: 'P_r −7.82 dBm vs Sens −36.53 dBm', col: '#34d399' },
                   { icon: Activity, lbl: 'SYSTEM RISE TIME / BW', val: '3.50 ns', sub: '99.87 MHz (−3 dB) · 2× Margin', col: '#38bdf8' },
@@ -311,10 +320,26 @@ export default function App() {
                   );
                 })}
               </div>
+
+              {/* Interactive 60 fps Chromatic Dispersion Footrace */}
+              <div className="section-header" style={{ marginBottom: 16 }}>
+                <div className="section-index">
+                  {lang === 'ar' ? 'فيزياء التشتت اللوني بشكل مرئي حي' : 'INTERACTIVE DISPERSION PHYSICS · 60 FPS KINEMATICS'}
+                </div>
+                <h2 className="section-title">
+                  {lang === 'ar' ? 'لماذا يفشل الـ LED وينجح الـ VCSEL عبر 1.0 كم من فايبر OM3' : 'Why the 50 nm LED Fails While the 0.6 nm VCSEL Clears 1.0 km'}
+                </h2>
+                <p className="section-subtitle">
+                  {lang === 'ar'
+                    ? 'في التشتت العادي عند 850 nm (D = −97.8 ps/nm·km)، تسبق الأطوال الموجية الأطول (875 nm) الأطوال الأقصر (825 nm). مرّر الماوس على المسار لقياس فرق الوصول Δt عند أي مسافة.'
+                    : 'Under normal silica dispersion at 850 nm (D = −97.8 ps/(nm·km)), longer wavelengths (875 nm) outrun shorter ones (825 nm). Hover anywhere on the track to inspect local chromatic walk-off Δt(z).'}
+                </p>
+              </div>
+              <ChromaticFootraceCanvas lang={lang} />
             </div>
           </section>
 
-          {/* Baseline Requirements */}
+          {/* Macro Optical Coupling + Baseline Requirements */}
           <section id="requirements">
             <div className="container">
               <div className="section-header">
@@ -322,21 +347,44 @@ export default function App() {
                 <h2 className="section-title">{t.sections.reqTitle}</h2>
                 <p className="section-subtitle">{t.sections.reqSub}</p>
               </div>
-              <div className="grid-3">
-                {[
-                  ['Data Rate & Coding', '100 Mbps OOK-NRZ', 'T_b = 10.0 ns · Required BW ≥ 70 MHz (t_r ≤ 7.0 ns)'],
-                  ['Fiber Span & Media', '1.0 km Corning OM3', '50/125 µm GI-MMF · 2.30 dB/km · EMB 2,000 MHz·km'],
-                  ['Optical Window', '850 nm First Window', 'Cost-effective GaAs VCSEL + Silicon PIN (OPF432)'],
-                  ['Error Performance', 'BER ≤ 10⁻⁹ (Q ≥ 6.0)', 'Achieved: BER ≪ 10⁻⁵⁰ at −7.82 dBm (0 bit errors)'],
-                  ['Thermal Envelope', '0 °C to +70 °C', 'Closed-loop APC bias + dark-current verified < 0.46 dB'],
-                  ['Eye Safety Standard', 'IEC 60825-1 Class 1', '0.60 mW average coupled power (< 0.78 mW AEL @ 850 nm)'],
-                ].map(([k, v, d]) => (
-                  <div key={k} className="glass-card" style={{ padding: 18 }}>
-                    <div className="mono" style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 700, textTransform: 'uppercase' }}>{k}</div>
-                    <div style={{ fontSize: '1.14rem', fontWeight: 700, color: '#f8fafc', margin: '5px 0 6px' }}>{v}</div>
-                    <div style={{ fontSize: '0.83rem', color: '#94a3b8' }}>{d}</div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.45fr) minmax(0, 0.85fr)', gap: 18, alignItems: 'stretch' }} className="hero-top-grid">
+                <div className="grid-2" style={{ gap: 14 }}>
+                  {[
+                    ['Data Rate & Coding', '100 Mbps OOK-NRZ', 'T_b = 10.0 ns · Required BW >= 70 MHz (t_r <= 7.0 ns)'],
+                    ['Fiber Span & Media', '1.0 km Corning OM3', '50/125 µm GI-MMF · 2.30 dB/km · EMB 2,000 MHz·km'],
+                    ['Optical Window', '850 nm First Window', 'GaAs VCSEL (OPV314YAT) + Silicon PIN (OPF432)'],
+                    ['Error Performance', 'BER <= 10⁻⁹ (Q >= 6.0)', 'Achieved: BER << 10⁻⁵⁰ at −7.82 dBm (0 bit errors)'],
+                    ['Thermal Envelope', '0 °C to +70 °C', 'Closed-loop APC bias + dark-current loss < 0.46 dB'],
+                    ['Eye Safety Standard', 'IEC 60825-1 Class 1', '0.60 mW average coupled power (< 0.78 mW AEL @ 850 nm)'],
+                  ].map(([k, v, d]) => (
+                    <div key={k} className="glass-card" style={{ padding: 16 }}>
+                      <div className="mono" style={{ fontSize: '0.69rem', color: '#38bdf8', fontWeight: 700, textTransform: 'uppercase' }}>{k}</div>
+                      <div style={{ fontSize: '1.08rem', fontWeight: 700, color: '#f8fafc', margin: '4px 0 5px' }}>{v}</div>
+                      <div style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{d}</div>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Optical Sub-Assembly Coupling Cutaway */}
+                <div className="glass-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div className="mono" style={{ fontSize: '0.7rem', color: '#38bdf8', fontWeight: 700 }}>
+                    OPTICAL SUB-ASSEMBLY COUPLING MODEL
                   </div>
-                ))}
+                  <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border-subtle)', background: '#060a14' }}>
+                    <img
+                      src="./images/hero-macro.jpg"
+                      alt="850 nm VCSEL TO-can coupling via ball lens into 50/125 um OM3 core"
+                      style={{ width: '100%', height: 225, objectFit: 'cover', display: 'block' }}
+                    />
+                  </div>
+                  <p style={{ fontSize: '0.83rem', color: '#cbd5e1', lineHeight: 1.55 }}>
+                    <strong style={{ color: '#f8fafc' }}>OPV314YAT VCSEL Coupling:</strong> Integrated ball lens focuses the narrow vertical cavity beam directly into the 50 µm parabolic-index core (NA = 0.20), coupling <strong className="mono" style={{ color: '#34d399' }}>−2.22 dBm</strong> at 7.0 mA average current.
+                  </p>
+                  <div style={{ marginTop: 'auto', fontSize: '0.73rem', color: '#94a3b8', borderTop: '1px solid var(--border-subtle)', paddingTop: 8 }}>
+                    {t.hero.wavelengthNote}
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -382,7 +430,7 @@ export default function App() {
         <div className="chapter-footer-bar">
           <div>
             <div className="mono" style={{ fontSize: '0.68rem', color: '#38bdf8', fontWeight: 700 }}>
-              {lang === 'ar' ? 'استكمال الرحلة الهندسية' : 'CONTINUE GUIDED LAB TOUR'}
+              {lang === 'ar' ? 'استكمال الرحلة الهندسية' : 'CONTINUE LAB TOUR'}
             </div>
             <div style={{ fontSize: '0.96rem', fontWeight: 700, color: '#f8fafc', marginTop: 2 }}>
               {lang === 'ar'
@@ -410,7 +458,8 @@ export default function App() {
 
       <style>{`
         @media (max-width: 980px) {
-          .hero-top-grid, .hero-bench-grid { grid-template-columns: 1fr !important; }
+          .hero-top-grid { grid-template-columns: 1fr !important; }
+          .zprobe-hud { grid-template-columns: 1fr !important; }
         }
       `}</style>
     </div>

@@ -8,8 +8,8 @@ const MATLAB_3D_SURFACES = [
     id: 'ber3d',
     file: 'fig12_matlab3d_ber_surface.png',
     tag: 'MATLAB surfc + mesh',
-    titleEn: 'Fig. 12 — 3D BER Sensitivity Waterfall vs. LED Chromatic Dispersion Wall',
-    titleAr: 'شكل 12 — سطح MATLAB 3D لحساسية الـ VCSEL ضد حائط تشتت الـ LED',
+    titleEn: 'Fig. 12: 3D BER Sensitivity Waterfall vs. LED Chromatic Dispersion Wall',
+    titleAr: 'شكل 12: سطح MATLAB 3D لحساسية الـ VCSEL ضد حائط تشتت الـ LED',
     descEn: 'Rendered natively in MATLAB R2021a (300 DPI, Gouraud lighting): compares Design B (VCSEL) plunging cleanly below the green BER = 10⁻⁹ compliance plane at −36.53 dBm against Design A (LED) hitting a steep chromatic ISI wall above L = 0.8 km.',
     descAr: 'رسم حقيقي ثلاثي الأبعاد من MATLAB R2021a بدقة 300 DPI: يوضح هبوط سطح الـ VCSEL تحت مستوى 10⁻⁹ الأخضر عند −36.53 dBm بينما يصطدم الـ LED بحائط التشتت اللوني فوق 0.8 كم.',
     snippet: `sc = surfc(ax12, PPs, LLs, logBER_vcsel, 'EdgeColor','none');\nmesh(ax12, PPs, LLs, logBER_led, 'FaceColor',[0.95 0.55 0.12], 'FaceAlpha',0.34);\nsurf(ax12, Pp, Lp, -9*ones(size(Pp)), 'FaceColor',[0.06 0.78 0.54], 'FaceAlpha',0.22);\nlighting(ax12, 'gouraud'); camlight(ax12, 'headlight');`
@@ -18,8 +18,8 @@ const MATLAB_3D_SURFACES = [
     id: 'eye3d',
     file: 'fig13_matlab3d_eye_comparison.png',
     tag: 'MATLAB 3D Density Terrain',
-    titleEn: 'Fig. 13 — Side-by-Side 3D Eye-Diagram Probability Density Terrain',
-    titleAr: 'شكل 13 — تضاريس كثافة الـ Eye Diagram ثلاثية الأبعاد (VCSEL ضد LED)',
+    titleEn: 'Fig. 13: Side-by-Side 3D Eye-Diagram Probability Density Terrain',
+    titleAr: 'شكل 13: تضاريس كثافة الـ Eye Diagram ثلاثية الأبعاد (VCSEL ضد LED)',
     descEn: '2-UI time-domain Monte Carlo eye persistence histograms rendered as lit 3D terrains in MATLAB R2021a: sharp twin mark/space ridges with a deep dark canyon for VCSEL (5 kΩ) vs. smeared, collapsed central ISI plateau for LED (20 kΩ).',
     descAr: 'تضاريس ثلاثية الأبعاد لاحتمالية رسم العين في MATLAB: قمتان حادتان ووادي مفتوح للـ VCSEL مقابل انهيار كامل وتداخل ISI في منتصف عين الـ LED.',
     snippet: `[Zv, yv] = buildEyeDensity(rx_v, sps, nY, 900);\n[Zl, yl] = buildEyeDensity(rx_l, sps, nY, 200);\nsurf(ax13a, Tv, Yv, Zv, 'EdgeColor','none'); colormap(ax13a, hot(256));\nlighting(ax13a, 'gouraud'); view(ax13a, -34, 42);`
@@ -28,8 +28,8 @@ const MATLAB_3D_SURFACES = [
     id: 'tia3d',
     file: 'fig14_matlab3d_tia_thermal_envelope.png',
     tag: 'MATLAB Dual-Surface Cliff',
-    titleEn: 'Fig. 14 — 3D TIA Linearity Cliff: Why 5 kΩ Beats 20 kΩ at −7.82 dBm',
-    titleAr: 'شكل 14 — سطح MATLAB 3D لتشبّع مكبر TIA والحرارة (5 kΩ ضد 20 kΩ)',
+    titleEn: 'Fig. 14: 3D TIA Linearity Cliff (5 kΩ vs. 20 kΩ at −7.82 dBm)',
+    titleAr: 'شكل 14: سطح MATLAB 3D لتشبّع مكبر TIA والحرارة (5 kΩ ضد 20 kΩ)',
     descEn: 'Dual overlaid 3D Q-factor surfaces across Received Power (−40 to −4 dBm) and Ambient Temperature (0–85 °C): visualizes the catastrophic OPA857 20 kΩ saturation cliff above −11.25 dBm (red) vs. full linear headroom in 5 kΩ mode (cyan).',
     descAr: 'مقارنة سطحين ثلاثيي الأبعاد في MATLAB عبر القدرة المستقبلة والحرارة: يكشف انهيار وضع 20 kΩ (الأحمر) فوق −11.25 dBm مقابل استقرار خطي تام لوضع 5 kΩ (السماوي).',
     snippet: `surf(ax14, PP, TT, Q_5k,  'FaceColor',[0.08 0.72 0.88], 'FaceAlpha',0.85);\nsurf(ax14, PP, TT, Q_20k, 'FaceColor',[0.92 0.22 0.36], 'FaceAlpha',0.72);\nplot3(ax14, [-7.82 -7.82], [25 25], [0 42], '--', 'Color',[0.98 0.82 0.24]);`
@@ -38,8 +38,8 @@ const MATLAB_3D_SURFACES = [
     id: 'wf3d',
     file: 'fig15_matlab3d_pulse_evolution.png',
     tag: 'MATLAB 3D Waterfall',
-    titleEn: 'Fig. 15 — 3D Spatiotemporal Pulse Propagation Waterfall (0 → 1.0 km)',
-    titleAr: 'شكل 15 — شلال MATLAB ثلاثي الأبعاد لتطور النبضة عبر 1 كم فايبر',
+    titleEn: 'Fig. 15: 3D Spatiotemporal Pulse Propagation Waterfall (0 to 1.0 km)',
+    titleAr: 'شكل 15: شلال MATLAB ثلاثي الأبعاد لتطور النبضة عبر 1 كم فايبر',
     descEn: 'Native MATLAB waterfall() evolution of a single 10 ns optical NRZ bit traveling from z = 0 to z = 1.0 km along Corning ClearCurve OM3: VCSEL stays tightly confined inside the ±5 ns window while LED spills catastrophically into neighboring bit slots.',
     descAr: 'دالة waterfall في MATLAB لتتبع نبضة 10 ns عبر 1 كم: نبضة الـ VCSEL تظل محصورة داخل نافذة ±5 ns بينما تنسكب نبضة الـ LED في البتات المجاورة.',
     snippet: `wf1 = waterfall(ax15a, TTp, ZZp, P_vcsel);\nwf2 = waterfall(ax15b, TTp, ZZp, P_led);\nplot3(ax15b, [-5 -5], [0 1], [0 0], '--', 'Color',[1.0 0.30 0.35]);`
@@ -47,10 +47,10 @@ const MATLAB_3D_SURFACES = [
 ];
 
 const MATLAB_2D_PUB = [
-  { file: 'fig02_power_budget_waterfall.png', title: 'Fig. 2 — Power Budget Waterfall & TIA Ceiling' },
-  { file: 'fig05_ber_vs_power.png', title: 'Fig. 5 — BER vs. P_r (Theory + 80k MC + LED ISI)' },
-  { file: 'fig08_eye_diagrams.png', title: 'Fig. 8 — 2×2 Receiver Eye Diagrams' },
-  { file: 'fig04_noise_breakdown.png', title: 'Fig. 4 — Receiver Noise Variance Regimes' },
+  { file: 'fig02_power_budget_waterfall.png', title: 'Fig. 2: Power Budget Waterfall & TIA Ceiling' },
+  { file: 'fig05_ber_vs_power.png', title: 'Fig. 5: BER vs. P_r (Theory + 80k MC + LED ISI)' },
+  { file: 'fig08_eye_diagrams.png', title: 'Fig. 8: 2x2 Receiver Eye Diagrams' },
+  { file: 'fig04_noise_breakdown.png', title: 'Fig. 4: Receiver Noise Variance Regimes' },
 ];
 
 export default function Matlab3DStudioSection({ lang, t }) {
