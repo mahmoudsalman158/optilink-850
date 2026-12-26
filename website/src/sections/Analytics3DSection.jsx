@@ -15,7 +15,7 @@ const CAMERAS = {
   side: { eye: { x: 2.1, y: 0.08, z: 0.35 } },
 };
 
-export default function Analytics3DSection({ lang, t }) {
+export default function Analytics3DSection({ lang, t, embedded = false }) {
   const [activeTab, setActiveTab] = useState('ber');
   const [subMode, setSubMode] = useState('vcsel');
   const [camView, setCamView] = useState('iso');
@@ -141,68 +141,75 @@ export default function Analytics3DSection({ lang, t }) {
     mode: 'Parabolic Graded-Index Profile: n(r) = n₁√[1 − 2Δ(r/a)²] with a = 25 µm, NA = 0.200. VCSEL restricted launch concentrates power in central low-order modes (EMB = 2000 MHz·km), minimizing modal delay spread.'
   };
 
-  return (
-    <section id="analytics" className="alt-bg">
-      <div className="container">
+  const content = (
+    <>
+      {!embedded && (
         <div className="section-header">
           <div className="section-index">{t.sections.anaIdx}</div>
           <h2 className="section-title">{t.sections.anaTitle}</h2>
           <p className="section-subtitle">{t.sections.anaSub}</p>
         </div>
+      )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {TABS.map((tb) => (
-              <button
-                key={tb.id}
-                className={`btn ${activeTab === tb.id ? 'btn-primary' : 'btn-outline'}`}
-                style={{ padding: '8px 14px', fontSize: '0.82rem' }}
-                onClick={() => { soundEngine.playClick(); setActiveTab(tb.id); setSubMode('vcsel'); setCamView('iso'); }}
-              >
-                {lang === 'ar' ? tb.labelAr : tb.labelEn}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+          {TABS.map((tb) => (
+            <button
+              key={tb.id}
+              className={`btn ${activeTab === tb.id ? 'btn-primary' : 'btn-outline'}`}
+              style={{ padding: '8px 14px', fontSize: '0.82rem' }}
+              onClick={() => { soundEngine.playClick(); setActiveTab(tb.id); setSubMode('vcsel'); setCamView('iso'); }}
+            >
+              {lang === 'ar' ? tb.labelAr : tb.labelEn}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {activeTab === 'eye' ? (
+            <>
+              <button className={`btn ${subMode === 'vcsel' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>VCSEL (−34 dBm)</button>
+              <button className={`btn ${subMode === 'op' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('op')}>VCSEL (−7.8 dBm)</button>
+              <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>LED ISI (−23.9 dBm)</button>
+            </>
+          ) : activeTab === 'q' ? (
+            <>
+              <button className={`btn ${subMode !== 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>Q-Factor</button>
+              <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>Sensitivity [dBm]</button>
+            </>
+          ) : (
+            <>
+              <button className={`btn ${subMode !== 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>Design B: VCSEL</button>
+              <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>Design A: LED</button>
+            </>
+          )}
+        </div>
+      </div>
+
+      <div className="instrument-frame">
+        <div className="instrument-bar">
+          <span>3D WEBGL SURFACE ANALYZER · DRAG TO ORBIT · SCROLL TO ZOOM</span>
+          <div style={{ display: 'flex', gap: 5 }}>
+            {[['iso', 'Isometric'], ['top', 'Top Contour'], ['side', 'Side Profile']].map(([k, lbl]) => (
+              <button key={k} className={`btn btn-inst ${camView === k ? 'active' : ''}`} style={{ padding: '3px 9px', fontSize: '0.71rem' }} onClick={() => setCamView(k)}>
+                {lbl}
               </button>
             ))}
           </div>
-
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {activeTab === 'eye' ? (
-              <>
-                <button className={`btn ${subMode === 'vcsel' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>VCSEL (−34 dBm)</button>
-                <button className={`btn ${subMode === 'op' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('op')}>VCSEL (−7.8 dBm)</button>
-                <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>LED ISI (−23.9 dBm)</button>
-              </>
-            ) : activeTab === 'q' ? (
-              <>
-                <button className={`btn ${subMode !== 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>Q-Factor</button>
-                <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>Sensitivity [dBm]</button>
-              </>
-            ) : (
-              <>
-                <button className={`btn ${subMode !== 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('vcsel')}>Design B: VCSEL</button>
-                <button className={`btn ${subMode === 'led' ? 'btn-accent' : 'btn-outline'}`} style={{ padding: '6px 11px', fontSize: '0.78rem' }} onClick={() => setSubMode('led')}>Design A: LED</button>
-              </>
-            )}
-          </div>
         </div>
-
-        <div className="instrument-frame">
-          <div className="instrument-bar">
-            <span>3D WEBGL SURFACE ANALYZER · DRAG TO ORBIT · SCROLL TO ZOOM</span>
-            <div style={{ display: 'flex', gap: 5 }}>
-              {[['iso', 'Isometric'], ['top', 'Top Contour'], ['side', 'Side Profile']].map(([k, lbl]) => (
-                <button key={k} className={`btn btn-inst ${camView === k ? 'active' : ''}`} style={{ padding: '3px 9px', fontSize: '0.71rem' }} onClick={() => setCamView(k)}>
-                  {lbl}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div ref={plotRef} style={{ width: '100%', height: 490 }} />
-        </div>
-
-        <div className="lab-card" style={{ marginTop: 14, padding: '14px 18px', fontSize: '0.88rem', color: '#334155', borderLeft: '4px solid #0e7490' }}>
-          <strong style={{ color: '#0f294a' }}>Analytical Note: </strong>{notes[activeTab]}
-        </div>
+        <div ref={plotRef} style={{ width: '100%', height: 490 }} />
       </div>
+
+      <div className="glass-card" style={{ marginTop: 14, padding: '14px 18px', fontSize: '0.88rem', color: '#cbd5e1', borderInlineStart: '4px solid #38bdf8' }}>
+        <strong style={{ color: '#38bdf8' }}>Analytical Note: </strong>{notes[activeTab]}
+      </div>
+    </>
+  );
+
+  if (embedded) return content;
+  return (
+    <section id="analytics">
+      <div className="container">{content}</div>
     </section>
   );
 }

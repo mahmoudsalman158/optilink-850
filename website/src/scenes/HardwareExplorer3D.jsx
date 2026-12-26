@@ -223,7 +223,7 @@ export default function HardwareExplorer3D({ lang, t }) {
                 <span style={{ color: '#94a3b8' }}>Drag to Orbit · Scroll to Zoom · Click Module</span>
               </div>
               <div style={{ flex: 1, minHeight: 375 }}>
-                <Canvas camera={{ position: [0, 3.0, 8.2], fov: 36 }} dpr={[1, 1.75]}>
+                <Canvas camera={{ position: [0, 3.25, 10.6], fov: 36 }} dpr={[1, 1.75]}>
                   <color attach="background" args={['#0b1220']} />
                   <ambientLight intensity={0.6} />
                   <directionalLight position={[4, 8, 5]} intensity={1.3} />
@@ -244,8 +244,8 @@ export default function HardwareExplorer3D({ lang, t }) {
               </div>
             </div>
 
-            {/* Clean Academic Datasheet Inspector */}
-            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14, background: '#fff' }}>
+            {/* Obsidian Datasheet Inspector */}
+            <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 14, background: '#09101f' }}>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {HARDWARE_MODULES.map((m) => (
                   <button
@@ -254,9 +254,9 @@ export default function HardwareExplorer3D({ lang, t }) {
                     className="mono"
                     style={{
                       padding: '4px 10px', borderRadius: 6, fontSize: '0.73rem', fontWeight: 700, cursor: 'pointer',
-                      border: `1px solid ${selected.id === m.id ? m.color : '#cbd5e1'}`,
-                      background: selected.id === m.id ? m.color : '#f8fafc',
-                      color: selected.id === m.id ? '#fff' : '#334155'
+                      border: `1px solid ${selected.id === m.id ? m.color : 'rgba(148,163,184,0.24)'}`,
+                      background: selected.id === m.id ? m.color : 'rgba(15,23,42,0.85)',
+                      color: selected.id === m.id ? '#ffffff' : '#cbd5e1'
                     }}
                   >
                     {m.id.toUpperCase()}
@@ -264,14 +264,14 @@ export default function HardwareExplorer3D({ lang, t }) {
                 ))}
               </div>
 
-              <div style={{ borderBottom: '1px solid var(--border-light)', paddingBottom: 12 }}>
+              <div style={{ borderBottom: '1px solid var(--border-subtle)', paddingBottom: 12 }}>
                 <div className="mono" style={{ fontSize: '0.72rem', color: selected.color, fontWeight: 700 }}>
                   DATASHEET VERIFIED · {selected.price}
                 </div>
-                <h3 style={{ fontSize: '1.3rem', margin: '3px 0 6px' }}>
+                <h3 style={{ fontSize: '1.3rem', margin: '3px 0 6px', color: '#f8fafc' }}>
                   {lang === 'ar' ? selected.nameAr : selected.nameEn}
                 </h3>
-                <div className="mono" style={{ fontSize: '0.8rem', color: '#0f294a', background: '#eef2f7', padding: '6px 10px', borderRadius: 6 }}>
+                <div className="mono" style={{ fontSize: '0.8rem', color: '#7dd3fc', background: '#060a14', border: '1px solid var(--border-subtle)', padding: '6px 10px', borderRadius: 6 }}>
                   {selected.part}
                 </div>
               </div>
@@ -280,8 +280,8 @@ export default function HardwareExplorer3D({ lang, t }) {
                 <tbody>
                   {selected.rows.map(([k, v], i) => (
                     <tr key={i}>
-                      <td style={{ fontWeight: 600, color: '#0f294a', width: '36%', padding: '7px 8px' }}>{k}</td>
-                      <td style={{ color: '#334155', padding: '7px 8px' }}>{v}</td>
+                      <td style={{ fontWeight: 600, color: '#94a3b8', width: '36%', padding: '7px 8px' }}>{k}</td>
+                      <td style={{ color: '#e2e8f0', padding: '7px 8px' }}>{v}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -289,8 +289,8 @@ export default function HardwareExplorer3D({ lang, t }) {
 
               <div style={{
                 marginTop: 'auto', padding: '12px 14px', borderRadius: 8,
-                background: '#f8fafc', borderLeft: `3.5px solid ${selected.color}`,
-                fontSize: '0.86rem', color: '#1e293b'
+                background: 'rgba(15,23,42,0.85)', borderInlineStart: `3.5px solid ${selected.color}`,
+                fontSize: '0.86rem', color: '#cbd5e1'
               }}>
                 <strong style={{ color: selected.color }}>{lang === 'ar' ? 'سبب الاختيار: ' : 'Selection Rationale: '}</strong>
                 {lang === 'ar' ? selected.whyAr : selected.whyEn}

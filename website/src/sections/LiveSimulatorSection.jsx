@@ -2,6 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle, Volume2, RotateCcw } from 'lucide-react';
 import { PRESETS, evaluateOpticalLink, synthesizeLiveEye } from '../engine/opticalEngine';
 import { soundEngine } from '../audio/soundEngine';
+import StickmanGuide from '../components/StickmanGuide';
 
 export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
   const [cfg, setCfg] = useState({ ...PRESETS.vcsel });
@@ -462,8 +463,7 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                 ))}
               </div>
 
-              {/* Variance-Combined Noise Bar */}
-              <div style={{ background: '#070d19', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.16)' }}>
+            <div style={{ background: '#070d19', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(148,163,184,0.16)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6, fontSize: '0.7rem', color: '#cbd5e1' }} className="mono">
                   <span>VARIANCE-SUMMED NOISE BREAKDOWN (σ₁ = {n.total1.toFixed(2)} nA_rms)</span>
                   <span style={{ color: '#94a3b8' }}>Sens: {metrics.sens_dBm.toFixed(2)} dBm</span>
@@ -482,6 +482,29 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                   ))}
                 </div>
               </div>
+
+              {/* Live Reactive Stickman Bench Assistant */}
+              <StickmanGuide
+                compact
+                mood={metrics.saturated ? 'panic' : !metrics.bwPass ? 'stretched' : metrics.overallPass ? 'celebrate' : 'walk'}
+                accentColor={metrics.saturated ? '#f43f5e' : !metrics.bwPass ? '#f59e0b' : '#10b981'}
+                caption={
+                  metrics.saturated
+                    ? (lang === 'ar' ? 'الحق! مكبر OPA857 اتشبّع عند 20 kΩ!' : 'WHOA! OPA857 TIA Overload at 20 kΩ!')
+                    : !metrics.bwPass
+                      ? (lang === 'ar' ? `النبضة اتشدّت لـ ${metrics.tr_sys_ns.toFixed(2)} ns! ده تشتت لوني ISI!` : `Pulse smeared to ${metrics.tr_sys_ns.toFixed(2)} ns — Chromatic ISI!`)
+                      : metrics.overallPass
+                        ? (lang === 'ar' ? `تمام يا هندسة! عين مفتوحة وهامش +${metrics.margin_dB.toFixed(1)} dB وصفر أخطاء!` : `Crystal-clear eye! +${metrics.margin_dB.toFixed(1)} dB margin & BER ≤ 10⁻⁹!`)
+                        : (lang === 'ar' ? 'القدرة المستقبلة أقل من الحساسية — ارفع P_t أو قلّل المسافة!' : 'Received power fell below sensitivity — boost P_t or shorten L!')
+                }
+                subcaption={
+                  metrics.saturated
+                    ? (lang === 'ar' ? `الخرج ${metrics.V1_unclipped_V.toFixed(2)} V أكبر من سقف 1.50 V — اضغط "Engage 5 kΩ Mode" فوراً.` : `Unclipped V₁ = ${metrics.V1_unclipped_V.toFixed(2)} V exceeds 1.50 V rail — switch feedback to 5 kΩ.`)
+                    : !metrics.bwPass
+                      ? (lang === 'ar' ? 'جرّب تقلب للـ VCSEL عشان الطيف يضيق لـ 0.6 nm والعين تتفتح.' : 'Switch optical source to VCSEL (Δλ = 0.6 nm) to collapse chromatic spread.')
+                      : (lang === 'ar' ? 'كل المؤشرات داخل المواصفات — تقدر تسحب أي سلايدر وتراقب رد الفعل لحظياً.' : 'All link budgets nominal — drag any slider or click Acoustic Probe to test edge cases.')
+                }
+              />
             </div>
           </div>
         </div>

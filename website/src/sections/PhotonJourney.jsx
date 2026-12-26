@@ -142,14 +142,15 @@ export default function PhotonJourney({ lang, t }) {
                 key={s.idx}
                 onClick={() => pick(s.idx)}
                 style={{
-                  padding: '10px 8px', borderRadius: 8, cursor: 'pointer', textAlign: 'center',
-                  background: isAct ? '#0f294a' : '#ffffff',
-                  border: `1.5px solid ${isAct ? '#0f294a' : '#d7e0eb'}`,
-                  color: isAct ? '#fff' : '#334155',
-                  transition: 'all 0.16s ease'
+                  padding: '10px 8px', borderRadius: 10, cursor: 'pointer', textAlign: 'center',
+                  background: isAct ? 'rgba(14,165,233,0.18)' : 'rgba(15,23,42,0.75)',
+                  border: `1.5px solid ${isAct ? '#38bdf8' : 'rgba(148,163,184,0.18)'}`,
+                  color: isAct ? '#ffffff' : '#94a3b8',
+                  boxShadow: isAct ? '0 4px 18px rgba(14,165,233,0.22)' : 'none',
+                  transition: 'all 0.18s ease'
                 }}
               >
-                <div className="mono" style={{ fontSize: '0.68rem', color: isAct ? '#7dd3fc' : s.color, fontWeight: 700 }}>
+                <div className="mono" style={{ fontSize: '0.68rem', color: isAct ? '#38bdf8' : s.color, fontWeight: 700 }}>
                   STG 0{s.idx + 1}
                 </div>
                 <div style={{ fontSize: '0.76rem', fontWeight: 600, marginTop: 3, lineHeight: 1.25 }}>
@@ -160,31 +161,31 @@ export default function PhotonJourney({ lang, t }) {
           })}
         </div>
 
-        <div className="lab-card" style={{ padding: 26 }}>
+        <div className="glass-card" style={{ padding: 26 }}>
           <div className="grid-2" style={{ alignItems: 'center' }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <span className="badge" style={{ background: '#eef2f7', color: stage.color, border: `1px solid ${stage.color}55` }}>
+                <span className="badge badge-info">
                   {stage.domain}
                 </span>
                 <span className="mono" style={{ fontSize: '0.75rem', color: '#64748b' }}>
                   NODE {stage.idx + 1} OF 8
                 </span>
               </div>
-              <h3 style={{ fontSize: '1.45rem', marginBottom: 8 }}>
+              <h3 style={{ fontSize: '1.42rem', marginBottom: 8, color: '#f8fafc' }}>
                 {lang === 'ar' ? stage.titleAr : stage.titleEn}
               </h3>
-              <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: 18 }}>
+              <p style={{ color: '#94a3b8', fontSize: '0.94rem', marginBottom: 18 }}>
                 {lang === 'ar' ? stage.descAr : stage.descEn}
               </p>
 
               <div className="grid-3" style={{ gap: 10 }}>
                 {[
-                  ['STAGE METRIC', stage.metric, '#0f294a'],
-                  ['SIGNAL LEVEL', stage.power, stage.color],
-                  ['TIMING / RISE', stage.tr, '#0f7655'],
+                  ['STAGE METRIC', stage.metric, '#38bdf8'],
+                  ['SIGNAL LEVEL', stage.power, '#fb7185'],
+                  ['TIMING / RISE', stage.tr, '#34d399'],
                 ].map(([lbl, val, col]) => (
-                  <div key={lbl} style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-light)' }}>
+                  <div key={lbl} style={{ background: '#060a14', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-subtle)' }}>
                     <div className="mono" style={{ fontSize: '0.66rem', color: '#64748b' }}>{lbl}</div>
                     <div className="mono" style={{ fontSize: '0.82rem', color: col, fontWeight: 700, marginTop: 3 }}>{val}</div>
                   </div>

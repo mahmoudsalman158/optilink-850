@@ -23,11 +23,20 @@ This repository contains the complete engineering design, analytical calculation
 
 **Live Interactive Lab:** **[https://mahmoudsalman158.github.io/optilink-850/](https://mahmoudsalman158.github.io/optilink-850/)**
 
-### Interactive Web Laboratory Capabilities
-- **3D Graded-Index Ray-Tracing Bench (`Three.js`):** Cutaway `50/125 µm` Corning OM3 core illustrating sinusoidal meridional ray trajectories and real chromatic dispersion wavelength splitting (`825 / 850 / 875 nm`) for LED vs. tight in-phase propagation for VCSEL.
-- **Benchtop Optical Oscilloscope & Link Analyzer:** Real-time JavaScript port of our MATLAB engine featuring switchable **2-UI Eye Diagram / Tx-Rx Waveform**, live **BER(`P_r`) Operating-Point Cursor**, **Optical Source Spectrum**, and physical `OPA857` `5 kΩ / 20 kΩ` TIA overload detection.
-- **OptiSystem-Style 3D Scientific Surfaces (`Plotly WebGL`):** Interactive 3D surfaces for `log₁₀(BER)(P_r, L)`, 3D Eye Persistence Density, `Q(B_n, T)`, and Graded-Index OM3 Core Mode Fields `I(x, y)`.
-- **Interactive Signal Architecture (`React Flow`), 60 fps Explainer Video & Deliverables Archive.**
+### Interactive 5-Workspace Web Laboratory
+1. **Lab Overview & 3D Ray-Tracing Bench (`Three.js`):** Mouse-parallax cutaway `50/125 µm` Corning OM3 core illustrating sinusoidal meridional rays & chromatic wavelength splitting (`825 / 850 / 875 nm`), interactive Stickman Photonics Guide, and 3D Hardware Explorer.
+2. **Virtual OptiSystem Story Workbench:** 7-chapter guided simulation mirroring `OptiSystem_Setup_Blueprint.md` 1:1 with clickable virtual probes (`Optical Power Meter`, `OSA`, `Oscilloscope`, `BER & Eye Analyzer`) and animated Stickman walkthrough.
+3. **Live 3-Channel Benchtop Oscilloscope & Simulink `.slx` Inspector:** Real-time JavaScript port of our MATLAB engine (`Eye / Waveform`, live `BER(P_r)` cursor, `OSA`, `OPA857` `5 kΩ / 20 kΩ` overload detection) plus interactive full-screen inspection of our actual **Simulink 10.3** top-level model & PIN+Noise subsystem.
+4. **MATLAB R2021a 3D Studio + Interactive WebGL Surfaces:** Four native 300-DPI MATLAB 3D renders (`fig12`–`fig15`: `surfc`, 3D eye terrain, 3D TIA overload cliff, and 3D pulse propagation waterfall) paired with orbitable Plotly WebGL 3D surfaces.
+5. **60 fps Stickman Cinema, BOM & Deliverables Hub:** Uncropped 16:9 explainer theater with chapter navigation, Dec 2026 cost/power breakdown, and direct downloads for all reports, slides, and runnable code.
+
+---
+
+## Native MATLAB R2021a 3D Analysis Highlights
+
+| 3D TIA Linearity Envelope (`5 kΩ` vs `20 kΩ` Cliff) | 3D Optical Pulse Evolution Waterfall (`0 → 1.0 km`) |
+| :---: | :---: |
+| <img src="matlab/figures/fig14_matlab3d_tia_thermal_envelope.png" alt="MATLAB 3D TIA Linearity Envelope" width="100%" /> | <img src="matlab/figures/fig15_matlab3d_pulse_evolution.png" alt="MATLAB 3D Pulse Evolution Waterfall" width="100%" /> |
 
 ---
 
@@ -99,8 +108,9 @@ npm run dev
 ```
 
 ```matlab
-% MATLAB R2021a & Simulink Verification
+% MATLAB R2021a, 3D Surfaces & Simulink Verification
 cd matlab
 run_all_analysis
+generate_matlab_3d_surfaces
 open_system('optical_link_100Mbps_850nm.slx')
 ```

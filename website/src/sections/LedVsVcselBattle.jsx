@@ -66,8 +66,11 @@ export default function LedVsVcselBattle({ lang, t }) {
         ctx.fillText(label, 30, yCenter - 28);
         ctx.fillStyle = '#94a3b8';
         ctx.font = '500 9.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
         ctx.fillText('z = 0.0 km (Tx)', 30, yCenter + 39);
-        ctx.fillText(isVcsel ? 'z = 1.0 km (Rx): t_r = 3.50 ns · Open Eye' : 'z = 1.0 km (Rx): t_r = 8.71 ns · ISI Overlap!', W - (isVcsel ? 255 : 275), yCenter + 39);
+        ctx.textAlign = 'right';
+        ctx.fillText(isVcsel ? 'z = 1.0 km (Rx): t_r = 3.50 ns · Open Eye' : 'z = 1.0 km (Rx): t_r = 8.71 ns · ISI Overlap!', W - 30, yCenter + 39);
+        ctx.textAlign = 'left';
       };
 
       drawLane(68, true, 'DESIGN B · 850 nm VCSEL (OPV314YAT, Δλ = 0.6 nm)', '#38bdf8');
@@ -104,34 +107,34 @@ export default function LedVsVcselBattle({ lang, t }) {
         </div>
 
         <div className="grid-2">
-          <div className="lab-card" style={{ padding: 22, borderTop: '3.5px solid #d97706' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ fontSize: '1.15rem' }}>Design A: 850 nm LED (OPF372A)</h3>
+          <div className="glass-card" style={{ padding: 22, borderTop: '3.5px solid #f59e0b' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: '1.12rem' }}>Design A: 850 nm LED (OPF372A)</h3>
               <span className="badge badge-fail"><XCircle size={13} /> FAILS 100 Mbps @ 1 km</span>
             </div>
             <table className="data-table" style={{ fontSize: '0.84rem' }}>
               <tbody>
                 <tr><td>Coupled Avg. Power</td><td className="mono"><strong>−18.25 dBm</strong> (14.96 µW)</td></tr>
-                <tr><td>Rise Time / −3 dB BW</td><td className="mono" style={{ color: '#b91c1c', fontWeight: 700 }}>8.71 ns / 40.19 MHz (&gt; 7.0 ns)</td></tr>
-                <tr><td>Chromatic Dispersion</td><td className="mono" style={{ color: '#b91c1c', fontWeight: 700 }}>4.89 ns (Δλ = 50 nm)</td></tr>
-                <tr><td>Simulated BER Floor</td><td className="mono" style={{ color: '#b91c1c', fontWeight: 700 }}>1.35 × 10⁻⁸ (&gt; 10⁻⁹ target)</td></tr>
+                <tr><td>Rise Time / −3 dB BW</td><td className="mono" style={{ color: '#fda4af', fontWeight: 700 }}>8.71 ns / 40.19 MHz (&gt; 7.0 ns)</td></tr>
+                <tr><td>Chromatic Dispersion</td><td className="mono" style={{ color: '#fda4af', fontWeight: 700 }}>4.89 ns (Δλ = 50 nm)</td></tr>
+                <tr><td>Simulated BER Floor</td><td className="mono" style={{ color: '#fda4af', fontWeight: 700 }}>1.35 × 10⁻⁸ (&gt; 10⁻⁹ target)</td></tr>
                 <tr><td>Power &amp; Prototype BOM</td><td className="mono">405.2 mW  |  $387.23 USD</td></tr>
               </tbody>
             </table>
           </div>
 
-          <div className="lab-card" style={{ padding: 22, borderTop: '3.5px solid #059669' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-              <h3 style={{ fontSize: '1.15rem' }}>Design B: 850 nm VCSEL (OPV314YAT)</h3>
+          <div className="glass-card" style={{ padding: 22, borderTop: '3.5px solid #10b981' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, gap: 8, flexWrap: 'wrap' }}>
+              <h3 style={{ fontSize: '1.12rem' }}>Design B: 850 nm VCSEL (OPV314YAT)</h3>
               <span className="badge badge-pass"><CheckCircle2 size={13} /> SELECTED · ALL PASS</span>
             </div>
             <table className="data-table" style={{ fontSize: '0.84rem' }}>
               <tbody>
-                <tr><td>Coupled Avg. Power</td><td className="mono" style={{ color: '#059669', fontWeight: 700 }}>−2.22 dBm (+16.0 dB vs LED)</td></tr>
-                <tr><td>Rise Time / −3 dB BW</td><td className="mono" style={{ color: '#059669', fontWeight: 700 }}>3.50 ns / 99.87 MHz (2× margin)</td></tr>
-                <tr><td>Chromatic Dispersion</td><td className="mono" style={{ color: '#059669', fontWeight: 700 }}>0.059 ns (Δλ = 0.60 nm)</td></tr>
-                <tr><td>Power Margin &amp; BER</td><td className="mono" style={{ color: '#059669', fontWeight: 700 }}>+28.71 dB  |  0 Errors</td></tr>
-                <tr><td>Power &amp; Prototype BOM</td><td className="mono"><strong>289.7 mW (−28.5%)</strong>  |  $426.60 USD</td></tr>
+                <tr><td>Coupled Avg. Power</td><td className="mono" style={{ color: '#34d399', fontWeight: 700 }}>−2.22 dBm (+16.0 dB vs LED)</td></tr>
+                <tr><td>Rise Time / −3 dB BW</td><td className="mono" style={{ color: '#34d399', fontWeight: 700 }}>3.50 ns / 99.87 MHz (2× margin)</td></tr>
+                <tr><td>Chromatic Dispersion</td><td className="mono" style={{ color: '#34d399', fontWeight: 700 }}>0.059 ns (Δλ = 0.60 nm)</td></tr>
+                <tr><td>Power Margin &amp; BER</td><td className="mono" style={{ color: '#34d399', fontWeight: 700 }}>+28.71 dB  |  0 Errors</td></tr>
+                <tr><td>Power &amp; Prototype BOM</td><td className="mono"><strong style={{ color: '#38bdf8' }}>289.7 mW (−28.5%)</strong>  |  $426.60 USD</td></tr>
               </tbody>
             </table>
           </div>
