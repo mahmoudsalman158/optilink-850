@@ -23,12 +23,11 @@ This repository contains the complete engineering design, analytical calculation
 
 **Live Interactive Lab:** **[https://mahmoudsalman158.github.io/optilink-850/](https://mahmoudsalman158.github.io/optilink-850/)**
 
-### Interactive 5-Workspace Web Laboratory
-1. **Lab Overview & 3D Ray-Tracing Bench (`Three.js`):** Mouse-parallax cutaway `50/125 µm` Corning OM3 core illustrating sinusoidal meridional rays & chromatic wavelength splitting (`825 / 850 / 875 nm`), interactive Stickman Photonics Guide, and 3D Hardware Explorer.
-2. **Virtual OptiSystem Story Workbench:** 7-chapter guided simulation mirroring `OptiSystem_Setup_Blueprint.md` 1:1 with clickable virtual probes (`Optical Power Meter`, `OSA`, `Oscilloscope`, `BER & Eye Analyzer`) and animated Stickman walkthrough.
-3. **Live 3-Channel Benchtop Oscilloscope & Simulink `.slx` Inspector:** Real-time JavaScript port of our MATLAB engine (`Eye / Waveform`, live `BER(P_r)` cursor, `OSA`, `OPA857` `5 kΩ / 20 kΩ` overload detection) plus interactive full-screen inspection of our actual **Simulink 10.3** top-level model & PIN+Noise subsystem.
-4. **MATLAB R2021a 3D Studio + Interactive WebGL Surfaces:** Four native 300-DPI MATLAB 3D renders (`fig12`–`fig15`: `surfc`, 3D eye terrain, 3D TIA overload cliff, and 3D pulse propagation waterfall) paired with orbitable Plotly WebGL 3D surfaces.
-5. **60 fps Stickman Cinema, BOM & Deliverables Hub:** Uncropped 16:9 explainer theater with chapter navigation, Dec 2026 cost/power breakdown, and direct downloads for all reports, slides, and runnable code.
+### Interactive 4-Studio Web Laboratory
+1. **Overview, 3D Fiber Bench & 60 fps Cinema (`Three.js`):** Full-bleed cutaway `50/125 µm` Corning OM3 core with live `z-probe` scanner ring (`0.0 → 1.0 km`), free-roaming 360° Stickman optical guide (which waves goodbye and walks off-screen during video playback), featured 1080p 60 fps concept film, and interactive 3D Hardware Explorer.
+2. **Virtual OptiSystem Story & Chromatic Footrace:** 7-chapter guided simulation mirroring `OptiSystem_Setup_Blueprint.md` 1:1 with IEEE optical/electronic CAD symbols, live `OM3 L` slider, clickable animated visualizers (`Power Meter`, `OSA`, `Oscilloscope`, `BER & Eye`), and 60 fps Chromatic Dispersion Footrace (`825 / 850 / 875 nm`).
+3. **Live 3-Channel Benchtop Oscilloscope & Simulink `.slx` Inspector:** Real-time JavaScript port of our MATLAB engine (`Eye / Waveform` with hover crosshair cursors, live `BER(P_r)` cursor, `OSA`, `OPA857` `5 kΩ / 20 kΩ` overload reaction) plus clickable hotspot pins `1` to `5` directly over our actual **Simulink 10.3** `.slx` model & PIN+Noise subsystem.
+4. **MATLAB R2021a 3D Studio, Decision Matrix & Deliverables:** Four native 300-DPI MATLAB 3D renders (`fig12` to `fig15`), orbitable Plotly WebGL 3D surfaces, expandable Dec 2026 BOM, and direct downloads for all reports, slides, and runnable code.
 
 ---
 

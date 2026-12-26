@@ -223,7 +223,7 @@ export default function HardwareExplorer3D({ lang, t }) {
                 <span style={{ color: '#94a3b8' }}>Drag to Orbit · Scroll to Zoom · Click Module</span>
               </div>
               <div style={{ flex: 1, minHeight: 375 }}>
-                <Canvas camera={{ position: [0, 3.25, 10.6], fov: 36 }} dpr={[1, 1.75]}>
+                <Canvas camera={{ position: [0, 3.6, 13.2], fov: 40 }} dpr={[1, 1.75]}>
                   <color attach="background" args={['#0b1220']} />
                   <ambientLight intensity={0.6} />
                   <directionalLight position={[4, 8, 5]} intensity={1.3} />
@@ -295,6 +295,16 @@ export default function HardwareExplorer3D({ lang, t }) {
                 <strong style={{ color: selected.color }}>{lang === 'ar' ? 'سبب الاختيار: ' : 'Selection Rationale: '}</strong>
                 {lang === 'ar' ? selected.whyAr : selected.whyEn}
               </div>
+
+              {selected.id === 'vcsel' && (
+                <div style={{ borderRadius: 10, overflow: 'hidden', border: '1px solid var(--border-subtle)', background: '#060a14' }}>
+                  <img
+                    src="./images/hero-macro.jpg"
+                    alt="850 nm VCSEL TO-can coupling via ball lens into 50/125 um OM3 core"
+                    style={{ width: '100%', height: 126, objectFit: 'cover', display: 'block' }}
+                  />
+                </div>
+              )}
             </div>
           </div>
         </div>

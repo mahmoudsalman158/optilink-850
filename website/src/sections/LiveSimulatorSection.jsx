@@ -2,9 +2,8 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { AlertTriangle, CheckCircle2, XCircle, Volume2, RotateCcw } from 'lucide-react';
 import { PRESETS, evaluateOpticalLink, synthesizeLiveEye } from '../engine/opticalEngine';
 import { soundEngine } from '../audio/soundEngine';
-import { StickmanBenchStage } from '../components/StickmanLabCanvas';
 
-export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
+export default function LiveSimulatorSection({ lang, t, onSourceChange, onOverloadChange }) {
   const [cfg, setCfg] = useState({ ...PRESETS.vcsel });
   const [scopeMode, setScopeMode] = useState('eye'); // 'eye' | 'wave'
   const [cursorPt, setCursorPt] = useState(null); // Live oscilloscope measurement reticle { x, y }
@@ -21,7 +20,8 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
       soundEngine.playAlert();
     }
     prevSatRef.current = metrics.saturated;
-  }, [metrics.saturated]);
+    onOverloadChange?.(metrics.saturated);
+  }, [metrics.saturated, onOverloadChange]);
 
   // 1. CH1 Main Phosphor Oscilloscope Canvas with Interactive Hover Measurement Cursors
   useEffect(() => {
@@ -505,29 +505,6 @@ export default function LiveSimulatorSection({ lang, t, onSourceChange }) {
                   ))}
                 </div>
               </div>
-
-              {/* 60 fps Kinematic Stickman Bench Monitor (Zero AI exclamation marks) */}
-              <StickmanBenchStage
-                compact
-                mood={metrics.saturated ? 'overload' : !metrics.bwPass ? 'stretched' : metrics.overallPass ? 'pass' : 'walk'}
-                accentColor={metrics.saturated ? '#f43f5e' : !metrics.bwPass ? '#f59e0b' : '#10b981'}
-                caption={
-                  metrics.saturated
-                    ? (lang === 'ar' ? 'تحذير تشبّع: مكبر OPA857 تجاوز سقف 1.50 V عند 20 kΩ' : 'TIA Overload: OPA857 clips at 1.50 V rail in 20 kΩ mode')
-                    : !metrics.bwPass
-                      ? (lang === 'ar' ? `تمدد نبضي (${metrics.tr_sys_ns.toFixed(2)} ns): تشتت لوني ISI يتجاوز حد 7.0 ns` : `Pulse Spread (${metrics.tr_sys_ns.toFixed(2)} ns): Chromatic ISI exceeds 7.0 ns limit`)
-                      : metrics.overallPass
-                        ? (lang === 'ar' ? `حالة التشغيل سليمة: عين مفتوحة وهامش +${metrics.margin_dB.toFixed(1)} dB` : `Nominal Link Lock: Open eye with +${metrics.margin_dB.toFixed(1)} dB power margin`)
-                        : (lang === 'ar' ? 'القدرة المستقبلة أقل من حد الحساسية المطلوب' : 'Received optical power below receiver sensitivity threshold')
-                }
-                subcaption={
-                  metrics.saturated
-                    ? (lang === 'ar' ? `الجهد غير المقصوص ${metrics.V1_unclipped_V.toFixed(2)} V. استخدم زر Engage 5 kΩ Mode للعودة للمنطقة الخطية.` : `Unclipped peak is ${metrics.V1_unclipped_V.toFixed(2)} V. Engage 5 kΩ mode to restore linear headroom.`)
-                    : !metrics.bwPass
-                      ? (lang === 'ar' ? 'التبديل إلى VCSEL يخفض العرض الطيفي إلى 0.6 nm ويفتح العين بالكامل.' : 'Select VCSEL (0.6 nm linewidth) to collapse chromatic dispersion spread.')
-                      : (lang === 'ar' ? 'مرّر الماوس فوق شاشة CH1 لقياس الجهد والزمن بدقة عند أي نقطة.' : 'Hover over CH1 scope screen to measure exact voltage and timing with live cursors.')
-                }
-              />
             </div>
           </div>
         </div>

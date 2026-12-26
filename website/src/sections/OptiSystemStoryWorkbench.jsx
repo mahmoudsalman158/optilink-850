@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, ChevronLeft, ChevronRight, Activity, Eye, Radio, Gauge, Layers, Sparkles, CheckCircle2, AlertTriangle } from 'lucide-react';
-import { StickmanBenchStage } from '../components/StickmanLabCanvas';
 import { soundEngine } from '../audio/soundEngine';
 
 /**
@@ -267,7 +266,7 @@ const CHAPTERS = [
   }
 ];
 
-export default function OptiSystemStoryWorkbench({ lang, onGoToSimulator }) {
+export default function OptiSystemStoryWorkbench({ lang, onGoToSimulator, onDesignChange }) {
   const [design, setDesign] = useState('vcsel');
   const [fiberKm, setFiberKm] = useState(1.0);
   const [chapterIdx, setChapterIdx] = useState(0);
@@ -510,14 +509,14 @@ export default function OptiSystemStoryWorkbench({ lang, onGoToSimulator }) {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button
               className={`btn ${isVcsel ? 'btn-ruby' : 'btn-outline'}`}
-              onClick={() => { soundEngine.playClick(); setDesign('vcsel'); }}
+              onClick={() => { soundEngine.playClick(); setDesign('vcsel'); onDesignChange?.('vcsel'); }}
             >
               Design B: VCSEL (850 nm)
             </button>
             <button
               className={`btn ${!isVcsel ? 'btn-accent' : 'btn-outline'}`}
               style={!isVcsel ? { borderColor: '#f59e0b', color: '#fef3c7', background: 'rgba(245,158,11,0.22)' } : undefined}
-              onClick={() => { soundEngine.playClick(); setDesign('led'); }}
+              onClick={() => { soundEngine.playClick(); setDesign('led'); onDesignChange?.('led'); }}
             >
               Design A: LED (50 nm)
             </button>
@@ -634,20 +633,27 @@ export default function OptiSystemStoryWorkbench({ lang, onGoToSimulator }) {
             </div>
           </div>
 
-          {/* Lower Split: Kinematic Stickman Story + Parameter Inspector (Left) & Live Animated Probe (Right) */}
+          {/* Lower Split: Clean Chapter Story + Parameter Inspector (Left) & Live Animated Probe (Right) */}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.12fr) minmax(0, 0.88fr)', borderTop: '1px solid var(--border-subtle)' }} className="opti-split">
             <div style={{ padding: 20, borderInlineEnd: '1px solid var(--border-subtle)', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <StickmanBenchStage
-                compact
-                mood={stickMood}
-                accentColor={ch.accent}
-                caption={lang === 'ar' ? `الفصل 0${ch.num} / 07 : ${ch.titleAr}` : `Chapter 0${ch.num} / 07: ${ch.titleEn}`}
-                subcaption={
-                  !isVcsel && ch.storyLedEn
+              <div style={{
+                padding: '14px 16px', borderRadius: 11,
+                background: 'rgba(13, 21, 38, 0.88)',
+                borderInlineStart: `3.5px solid ${ch.accent}`,
+                border: '1px solid var(--border-subtle)'
+              }}>
+                <div className="mono" style={{ fontSize: '0.69rem', color: ch.accent, fontWeight: 700, marginBottom: 4 }}>
+                  {lang === 'ar' ? `الفصل 0${ch.num} / 07` : `CHAPTER 0${ch.num} OF 07`}
+                </div>
+                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#f8fafc', marginBottom: 6 }}>
+                  {lang === 'ar' ? ch.titleAr : ch.titleEn}
+                </div>
+                <div style={{ fontSize: '0.84rem', color: '#cbd5e1', lineHeight: 1.58 }}>
+                  {!isVcsel && ch.storyLedEn
                     ? (lang === 'ar' ? ch.storyLedAr : ch.storyLedEn)
-                    : (lang === 'ar' ? ch.storyAr : ch.storyEn)
-                }
-              />
+                    : (lang === 'ar' ? ch.storyAr : ch.storyEn)}
+                </div>
+              </div>
 
               <div style={{ background: 'rgba(15,23,42,0.75)', borderRadius: 10, padding: '12px 14px', border: '1px solid var(--border-subtle)' }}>
                 <div className="mono" style={{ fontSize: '0.67rem', color: '#38bdf8', marginBottom: 4 }}>OPTISYSTEM LIBRARY PATH</div>
