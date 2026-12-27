@@ -1,5 +1,5 @@
 /**
- * OptiLink 850 — Exact JavaScript Port of MATLAB R2021a Optical Physics Engine
+ * OptiLink 850: Exact JavaScript Port of MATLAB R2021a Optical Physics Engine
  * Mirrors matlab/link_parameters.m & matlab/simulate_optical_link.m in SI units.
  *
  * Cross-verified against MATLAB results_summary.json:
@@ -7,7 +7,7 @@
  *     Pr_avg = -7.82 dBm | Sensitivity = -36.53 dBm | Margin = +28.71 dB
  *     tr_sys = 3.50 ns   | B_sys = 99.87 MHz        | V1 = 0.826 V (< 1.50 V)
  *   Design A (LED, 1 km, 100 Mbps, 20 kOhm TIA):
- *     Pr_avg = -23.85 dBm | tr_sys = 8.71 ns (FAIL!) | B_sys = 40.19 MHz
+ *     Pr_avg = -23.85 dBm | tr_sys = 8.71 ns (FAIL) | B_sys = 40.19 MHz
  */
 
 export const CONST = {
@@ -144,7 +144,7 @@ export function evaluateOpticalLink(cfg) {
   const Bn_lpf = 1.0389 * f_lpf;
   const Bn_rx = Bn_lpf / Math.sqrt(1 + Math.pow(0.75 * f_lpf / B_tia, 2.02));
 
-  // 5. Noise Variances (Independent -> Variance Sum!)
+  // 5. Noise Variances (Independent -> Variance Sum)
   const Id_T = CONST.Id_25C * Math.pow(2, (cfg.temp_C - 25.0) / 10.0);
   const computeNoiseAt = (P_dBm_val, includeISI = true) => {
     const Pw = 1e-3 * Math.pow(10, P_dBm_val / 10);
@@ -277,7 +277,7 @@ export function synthesizeLiveEye(cfg, metrics, numTraces = 56, sps = 20) {
     for (let k = 0; k < sps; k++) {
       const noisyTarget = target + randn() * noiseStd * 1.15;
       s1 = a * s1 + (1 - a) * noisyTarget;
-      // Apply real OPA857 output swing saturation clipping!
+      // Apply real OPA857 output swing saturation clipping
       const clipped = Math.min(Math.max(s1, -CONST.V_swing_max), CONST.V_swing_max);
       s2 = a * s2 + (1 - a) * clipped;
       y[b * sps + k] = s2 * 1e3; // mV

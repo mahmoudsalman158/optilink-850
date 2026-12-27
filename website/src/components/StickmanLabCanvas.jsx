@@ -276,7 +276,7 @@ export function ChromaticFootraceCanvas({ lang }) {
         label: vcselFinished ? '0.059 ns PASS' : '850 nm'
       });
 
-      // --- BOTTOM LANE: 3 LED Spectral Runners (Chromatic Walk-Off!) ---
+      // --- BOTTOM LANE: 3 LED Spectral Runners (Chromatic Walk-Off) ---
       // Longer wavelength (875 nm) travels faster in normal dispersion at 850 nm
       const p875 = Math.min(simProgress * 1.13, 1.04);
       const p850 = Math.min(simProgress * 0.96, 1.0);

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useMemo, useRef, useEffect, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { MeshReflectorMaterial, Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { EffectComposer, Bloom, ToneMapping } from '@react-three/postprocessing';
@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { getProceduralPBRSets } from '../engine/proceduralPBR';
 
 /* ============================================================================
- * SHARED GLSL NOISE & CAUSTICS FUNCTIONS (Technique 1: Procedural Noise, 8: Water Caustics)
+ * SHARED GLSL NOISE & VORONOI WATER CAUSTICS (Techniques 1 & 8)
  * ============================================================================ */
 const GLSL_NOISE = /* glsl */ `
   float hash21(vec2 p) {
@@ -36,7 +36,6 @@ const GLSL_NOISE = /* glsl */ `
     }
     return v;
   }
-  // Dual-layer optical water caustic interference field
   float waterCaustic(vec2 uv, float t) {
     vec2 p1 = uv * 4.5 + vec2(t * 0.24, -t * 0.18);
     vec2 p2 = uv * 5.2 + vec2(-t * 0.19, t * 0.27);
@@ -48,8 +47,7 @@ const GLSL_NOISE = /* glsl */ `
 `;
 
 /* ============================================================================
- * 1. CUSTOM SILICA CORE TUNNEL SHADER
- *    Combines: Procedural fBm Noise + Perturbed Normals + Water Caustics + Fresnel Rim + Volumetric Fog
+ * SHADERS: SILICA CORE TUNNEL, SUBSURFACE SCATTERING, CAUSTICS, VOLUMETRIC CONE
  * ============================================================================ */
 const TUNNEL_VERT = /* glsl */ `
   varying vec2 vUv;
@@ -78,23 +76,17 @@ const TUNNEL_FRAG = /* glsl */ `
     float z = vUv.x;
     float th = vUv.y;
 
-    // Procedural noise micro-normal perturbation along glass walls
     float nA = fbm(vec2(z * 26.0, th * 10.0) + vec2(uTime * 0.06, 0.0));
     float nB = fbm(vec2(z * 26.0 + 0.05, th * 10.0 + 0.05));
     vec3 perturbedN = normalize(vNormal + vec3((nA - nB) * 0.65, (nB - 0.5) * 0.35, 0.0));
 
-    // Parabolic refractive-index depth rings & longitudinal optical mode flutes
     float ring = smoothstep(0.032, 0.0, abs(fract(z * 64.0) - 0.5)) * 0.45;
     float rib  = smoothstep(0.028, 0.0, abs(fract(th * 16.0) - 0.5)) * 0.32;
 
-    // Schlick Fresnel grazing rim illumination
     vec3 V = normalize(vViewPos);
     float fres = pow(1.0 - max(abs(dot(perturbedN, V)), 0.0), 2.8) * uFresnelOn;
-
-    // Optical caustics shimmering across the curved silica interior
     float caust = waterCaustic(vec2(z * 4.2, th * 2.2), uTime * 0.7) * uCausticsOn;
 
-    // Traveling 850 nm VCSEL coherent pulse vs. LED 3-wavelength chromatic split
     float vcselP = pow(max(0.0, sin(z * 90.0 - uTime * 5.0)), 10.0);
     vec3 vcselCol = vec3(0.98, 0.22, 0.40) * vcselP * 1.15;
 
@@ -110,8 +102,6 @@ const TUNNEL_FRAG = /* glsl */ `
     vec3 caustCol = mix(vec3(0.18, 0.76, 0.98), vec3(0.96, 0.60, 0.16), uIsLed) * caust * 0.52;
 
     vec3 col = baseCol + structCol + fresCol + caustCol + mix(vcselCol, ledCol, uIsLed);
-
-    // Exponential volumetric interior fog
     float dist = length(vViewPos);
     float fogF = exp(-dist * 0.032);
     col = mix(vec3(0.014, 0.022, 0.048), col, clamp(fogF, 0.0, 1.0));
@@ -119,10 +109,6 @@ const TUNNEL_FRAG = /* glsl */ `
   }
 `;
 
-/* ============================================================================
- * 2. SUBSURFACE SCATTERING (SSS) + FRESNEL RIM SHADER (Techniques 6 & 9)
- *    Used on translucent Fused Silica Ball Lens & Octagonal Silicon PIN Crystal
- * ============================================================================ */
 const SSS_VERT = /* glsl */ `
   varying vec3 vNormalW;
   varying vec3 vWorldPos;
@@ -153,35 +139,25 @@ const SSS_FRAG = /* glsl */ `
     vec3 N = normalize(vNormalW);
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 L = normalize(uLightPos - vWorldPos);
-
-    // Procedural micro-variation in optical crystal density
     float micro = fbm(vUv * 8.0 + vec2(uTime * 0.12, -uTime * 0.08));
 
-    // Diffuse & Blinn-Phong crisp glass specular
     float ndl = max(dot(N, L), 0.0);
     vec3 H = normalize(L + V);
-    float spec = pow(max(dot(N, H), 0.0), 72.0) * 1.4;
+    float spec = pow(max(dot(N, H), 0.0), 72.0) * 1.25;
 
-    // View-dependent backlit Subsurface Scattering approximation
     vec3 backLightDir = L + N * 0.48;
     float sss = pow(clamp(dot(V, -backLightDir), 0.0, 1.0), 2.6) * (0.65 + 0.55 * micro) * uSssOn;
     float wrap = max(0.0, (dot(N, L) + 0.45) / 1.45) * 0.35 * uSssOn;
-
-    // Grazing Fresnel rim light
     float fres = pow(1.0 - max(dot(N, V), 0.0), 3.1) * uFresnelOn;
 
-    vec3 col = uBaseColor * (0.35 + ndl * 0.65)
-             + uScatterColor * (sss * 1.85 + wrap)
-             + uRimColor * fres * 1.45
-             + vec3(1.0) * spec;
-
+    vec3 col = uBaseColor * (0.38 + ndl * 0.62)
+             + uScatterColor * (sss * 1.75 + wrap)
+             + uRimColor * fres * 1.35
+             + vec3(0.92, 0.98, 1.0) * spec * 0.42;
     gl_FragColor = vec4(col, 0.90);
   }
 `;
 
-/* ============================================================================
- * 3. ANIMATED WATER CAUSTICS POOL SHADER (Techniques 1 & 8)
- * ============================================================================ */
 const CAUSTIC_VERT = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -202,17 +178,13 @@ const CAUSTIC_FRAG = /* glsl */ `
     float c1 = waterCaustic(vUv * 3.4, uTime * 0.72);
     float c2 = waterCaustic(vUv * 5.1 + vec2(1.7, -0.9), -uTime * 0.52);
     float c = clamp(c1 * 0.75 + c2 * 0.55, 0.0, 1.0);
-    // Soft radial mask so caustics dissolve naturally into the dark floor edges
     float r = length(vUv - 0.5) * 2.0;
-    float mask = smoothstep(1.0, 0.25, r);
+    float mask = smoothstep(1.0, 0.22, r);
     vec3 col = mix(uColorA, uColorB, c2) * c * mask * uIntensity;
     gl_FragColor = vec4(col, c * mask * 0.72);
   }
 `;
 
-/* ============================================================================
- * 4. VOLUMETRIC GOD-RAY LASER CONE SHADER (Techniques 1, 9 & 10)
- * ============================================================================ */
 const VOL_VERT = /* glsl */ `
   varying vec2 vUv;
   varying vec3 vNormal;
@@ -237,7 +209,6 @@ const VOL_FRAG = /* glsl */ `
 
   void main() {
     vec3 V = normalize(vViewPos);
-    // Soften silhouette edges so beam feels truly volumetric (inverse Fresnel)
     float edgeFade = pow(abs(dot(normalize(vNormal), V)), 1.65);
     float axialFade = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.08, vUv.y);
     float dust = 0.55 + 0.65 * fbm(vec2(vUv.x * 5.0, vUv.y * 8.0 - uTime * 0.9));
@@ -264,9 +235,111 @@ function buildFiberCurve() {
 }
 
 /**
- * Sculpted Chamber 01 Launch Assembly + Chamber 02 Tunnel + Chamber 03 Receiver Optical Bench
+ * Real Procedural 3D Floating MATLAB Hologram Surface Pedestal (Chamber 06)
+ * Sculpted directly from the BER/Q-Factor and 5 kOhm vs 20 kOhm TIA Linearity cliff surface.
  */
-function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, renderOpts, inspectMode }) {
+function HologramSurfacePedestal({ position, isLed, tiaOverload, onClick }) {
+  const groupRef = useRef();
+  const [hovered, setHovered] = useState(false);
+
+  const surfaceGeo = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(3.8, 3.8, 44, 44);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const colors = [];
+    const cLow = new THREE.Color('#0284c7');
+    const cMid = new THREE.Color('#34d399');
+    const cHigh = new THREE.Color('#f43f5e');
+    const tmpC = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) / 1.9; // -1..1 (Power P_r)
+      const z = pos.getZ(i) / 1.9; // -1..1 (Temp / Length)
+      // Smooth sigmoidal Q-factor rise + dramatic 20 kOhm overload cliff on high-power edge
+      const sigmoid = 1.0 / (1.0 + Math.exp(-(x + 0.35) * 4.5));
+      const cliff = x > 0.45 ? Math.exp(-(x - 0.45) * 4.2) : 1.0;
+      const thermalRipple = 0.08 * Math.cos(z * Math.PI * 1.4) + 0.06 * Math.sin(x * 5.0);
+      const h = (sigmoid * (0.45 + 0.55 * cliff) + thermalRipple) * 1.35;
+      pos.setY(i, h);
+
+      if (x > 0.45) {
+        tmpC.lerpColors(cMid, cHigh, Math.min(1, (x - 0.45) * 2.2));
+      } else {
+        tmpC.lerpColors(cLow, cMid, sigmoid);
+      }
+      colors.push(tmpC.r, tmpC.g, tmpC.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }, []);
+
+  useEffect(() => () => surfaceGeo.dispose(), [surfaceGeo]);
+
+  useFrame((state) => {
+    if (!groupRef.current) return;
+    const t = state.clock.getElapsedTime();
+    groupRef.current.rotation.y = t * 0.22;
+    groupRef.current.position.y = Math.sin(t * 1.5) * 0.08;
+  });
+
+  return (
+    <group
+      position={position}
+      onClick={(e) => { e.stopPropagation(); onClick?.('matlab3d'); }}
+      onPointerOver={() => { setHovered(true); document.body.style.cursor = 'pointer'; }}
+      onPointerOut={() => { setHovered(false); document.body.style.cursor = 'default'; }}
+    >
+      {/* Machined Hologram Optical Projector Plinth */}
+      <mesh position={[0, -1.42, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[2.15, 2.35, 0.42, 36]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.32} />
+      </mesh>
+      <mesh position={[0, -1.18, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[1.65, 1.98, 48]} />
+        <meshStandardMaterial
+          color="#ffffff"
+          emissive={tiaOverload ? '#ef4444' : isLed ? '#f59e0b' : '#38bdf8'}
+          emissiveIntensity={hovered ? 3.2 : 2.0}
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* Slowly Orbiting 3D Vertex-Colored Holographic Surface */}
+      <group ref={groupRef}>
+        <mesh geometry={surfaceGeo} position={[0, -0.35, 0]}>
+          <meshStandardMaterial
+            vertexColors
+            transparent
+            opacity={0.78}
+            roughness={0.25}
+            metalness={0.2}
+            side={THREE.DoubleSide}
+            emissive="#0ea5e9"
+            emissiveIntensity={hovered ? 0.55 : 0.28}
+          />
+        </mesh>
+        <mesh geometry={surfaceGeo} position={[0, -0.34, 0]}>
+          <meshBasicMaterial color="#7dd3fc" wireframe transparent opacity={0.35} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/**
+ * Full-Site Continuous 7-Station Photonic World
+ * Unobstructed spline camera transitions between every chamber.
+ */
+function PhotonicLaboratoryRig({
+  scrollProgressRef,
+  sourceMode,
+  tiaOverload,
+  renderOpts,
+  inspectMode,
+  onSelectLab
+}) {
   const { camera } = useThree();
   const isLed = sourceMode === 'led';
   const pbr = useMemo(() => getProceduralPBRSets(), []);
@@ -275,17 +348,49 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
 
   const pulseRefs = useRef([]);
   const smoothProgRef = useRef(0);
+  const [hoverPart, setHoverPart] = useState(null);
+
+  // Smooth 5-Stop Receiver-Hall Spline Camera Tour across Stations 03 -> 07 (scroll 0.37 -> 1.00)
+  // Using getPoint(u) so u = 0.00, 0.25, 0.50, 0.75, 1.00 lands EXACTLY on each station keyframe
+  const hallCamCurve = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3(
+        [
+          new THREE.Vector3(3.3, 1.80, -175.4),   // u=0.00: Station 03 - Emerald Silicon PIN Crystal (right of center; card on left)
+          new THREE.Vector3(-5.6, 1.55, -176.2),  // u=0.25: Station 04 - Coiled OM3 Fiber Drum (full drum left-center; card on right)
+          new THREE.Vector3(6.4, 1.65, -177.2),   // u=0.50: Station 05 - Sculpted TI OPA857 TIA Chip (QFN chip right-center; card on left)
+          new THREE.Vector3(-4.2, 2.35, -189.2),  // u=0.75: Station 06 - Live Floating 3D Hologram Pedestal (right-center; card on left)
+          new THREE.Vector3(0.4, 4.95, -169.5),   // u=1.00: Station 07 - Grand Panoramic Receiver Lab Overview (archive dock at bottom)
+        ],
+        false,
+        'catmullrom',
+        0.5
+      ),
+    []
+  );
+
+  const hallLookCurve = useMemo(
+    () =>
+      new THREE.CatmullRomCurve3(
+        [
+          new THREE.Vector3(-0.85, 1.15, -179.8), // Framing Emerald PIN Crystal + volumetric beam
+          new THREE.Vector3(-2.8, -0.35, -182.6), // Framing full glowing Coiled OM3 Fiber Drum on left-center
+          new THREE.Vector3(2.9, -0.75, -182.8),  // Framing sculpted TI OPA857 TIA PCB & glowing status ring on right-center
+          new THREE.Vector3(-1.0, 0.25, -195.5),  // Framing Live 3D Floating Hologram Surface on right-center
+          new THREE.Vector3(0.0, 0.15, -186.5),   // Framing entire Receiver Hall panorama
+        ],
+        false,
+        'catmullrom',
+        0.5
+      ),
+    []
+  );
 
   // Shaders
   const tunnelMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uIsLed: { value: 0 },
-          uCausticsOn: { value: 1 },
-          uFresnelOn: { value: 1 },
-        },
+        uniforms: { uTime: { value: 0 }, uIsLed: { value: 0 }, uCausticsOn: { value: 1 }, uFresnelOn: { value: 1 } },
         vertexShader: TUNNEL_VERT,
         fragmentShader: TUNNEL_FRAG,
         side: THREE.BackSide,
@@ -352,11 +457,7 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
   const volBeamMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
-        uniforms: {
-          uTime: { value: 0 },
-          uColor: { value: new THREE.Color('#f43f5e') },
-          uOpacity: { value: 0.36 },
-        },
+        uniforms: { uTime: { value: 0 }, uColor: { value: new THREE.Color('#f43f5e') }, uOpacity: { value: 0.35 } },
         vertexShader: VOL_VERT,
         fragmentShader: VOL_FRAG,
         transparent: true,
@@ -378,21 +479,14 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
     };
   }, [tubeGeo, tunnelMat, lensSssMat, pinSssMat, causticMatA, volBeamMat]);
 
-  // Traveling 3D photon spheres inside the winding core
   const photons = useMemo(() => {
     const arr = [];
     for (let i = 0; i < 28; i++) {
-      arr.push({
-        baseT: i / 28,
-        band: i % 3,
-        radial: 0.3 + (i % 5) * 0.22,
-        angleOff: i * 2.39996,
-      });
+      arr.push({ baseT: i / 28, band: i % 3, radial: 0.28 + (i % 5) * 0.2, angleOff: i * 2.39996 });
     }
     return arr;
   }, []);
 
-  // Landmarks along the optical spline
   const landmarks = useMemo(() => {
     return [0.02, 0.20, 0.40, 0.60, 0.80, 0.97].map((t, idx) => {
       const pos = curve.getPointAt(t);
@@ -412,7 +506,6 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
   useFrame((state, delta) => {
     const elapsed = state.clock.getElapsedTime();
 
-    // Sync shader uniforms with interactive Render Pipeline toggles & physics states
     tunnelMat.uniforms.uTime.value = elapsed;
     tunnelMat.uniforms.uIsLed.value += ((isLed ? 1 : 0) - tunnelMat.uniforms.uIsLed.value) * Math.min(1, delta * 5);
     tunnelMat.uniforms.uCausticsOn.value = renderOpts.caustics ? 1 : 0;
@@ -429,95 +522,86 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
     pinSssMat.uniforms.uScatterColor.value.set(tiaOverload ? '#ef4444' : '#34d399');
 
     causticMatA.uniforms.uTime.value = elapsed;
-    causticMatA.uniforms.uIntensity.value = renderOpts.caustics ? 1.05 : 0.0;
+    causticMatA.uniforms.uIntensity.value = renderOpts.caustics ? 1.0 : 0.0;
     causticMatA.uniforms.uColorB.value.set(tiaOverload ? '#ef4444' : isLed ? '#f59e0b' : '#fb7185');
 
     volBeamMat.uniforms.uTime.value = elapsed;
-    volBeamMat.uniforms.uOpacity.value = renderOpts.volumetric ? 0.36 : 0.0;
+    volBeamMat.uniforms.uOpacity.value = renderOpts.volumetric ? 0.35 : 0.0;
     volBeamMat.uniforms.uColor.value.set(tiaOverload ? '#ef4444' : isLed ? '#f59e0b' : '#f43f5e');
 
-    // Animate 3D photon pulses along spline
     photons.forEach((p, idx) => {
       const m = pulseRefs.current[idx];
       if (!m) return;
       const spd = isLed ? (p.band === 0 ? 0.095 : p.band === 1 ? 0.082 : 0.068) : 0.085;
       const pt = (p.baseT + elapsed * spd) % 0.98;
       curve.getPointAt(pt, tmpBit);
-      const rad = isLed ? p.radial * 1.55 : p.radial * 0.52;
+      const rad = isLed ? p.radial * 1.45 : p.radial * 0.48;
       const swirl = pt * 18.0 + p.angleOff;
       m.position.set(tmpBit.x + Math.cos(swirl) * rad, tmpBit.y + Math.sin(swirl) * rad, tmpBit.z);
       m.scale.set(1, 1, isLed ? 1.5 + pt * 1.6 : 1.0);
     });
 
-    // When Free-Inspect OrbitControls is unlocked, let user orbit freely
     if (inspectMode) return;
 
-    // Continuous Scroll-Guided Camera Choreography across the ENTIRE website (0.00 -> 1.00)
     const targetP = Math.max(0, Math.min(1, scrollProgressRef.current));
-    smoothProgRef.current += (targetP - smoothProgRef.current) * Math.min(1, delta * 5.8);
+    smoothProgRef.current += (targetP - smoothProgRef.current) * Math.min(1, delta * 5.2);
     const p = smoothProgRef.current;
 
     const mx = state.pointer.x;
     const my = state.pointer.y;
 
-    if (p < 0.08) {
-      // CHAMBER 01: Cinematic 3/4 Macro View of Sculpted VCSEL Launch Bench, Ball Lens SSS, Soft Shadows & Caustics Pool
-      const u = p / 0.08;
+    if (p < 0.145) {
+      // STATION 01 -> ENTRY: Sculpted Launch Bench gliding into the Ball Lens & ST Aperture
+      const u = p / 0.145;
       const ease = u * u * (3 - 2 * u);
       tmpPos.set(
-        THREE.MathUtils.lerp(4.9, 0.0, ease) + mx * 0.7,
-        THREE.MathUtils.lerp(2.85, 1.4, ease) + my * 0.4,
-        THREE.MathUtils.lerp(6.8, -2.5, ease)
+        THREE.MathUtils.lerp(4.9, 0.0, ease) + mx * 0.65,
+        THREE.MathUtils.lerp(2.85, 1.38, ease) + my * 0.35,
+        THREE.MathUtils.lerp(6.8, -3.0, ease)
       );
       tmpLook.set(
         THREE.MathUtils.lerp(-0.4, 0.0, ease) + mx * 0.25,
-        THREE.MathUtils.lerp(0.85, 1.35, ease) + my * 0.2,
-        THREE.MathUtils.lerp(-1.2, -16.0, ease)
+        THREE.MathUtils.lerp(0.95, 1.35, ease) + my * 0.18,
+        THREE.MathUtils.lerp(-1.2, -18.0, ease)
       );
-    } else if (p < 0.31) {
-      // CHAMBER 02: First-Person Fly-Through INSIDE the Winding 1.0 km Graded-Index Silica Core
-      const u = (p - 0.08) / 0.23;
-      const tCam = 0.01 + u * 0.91;
+    } else if (p < 0.37) {
+      // STATION 02: First-Person Fly-Through INSIDE the Winding 1.0 km Silica Core Tunnel
+      const u = (p - 0.145) / 0.225;
+      const tCam = 0.01 + u * 0.96;
       curve.getPointAt(tCam, tmpPos);
-      curve.getPointAt(Math.min(0.99, tCam + 0.032), tmpLook);
+      curve.getPointAt(Math.min(0.995, tCam + 0.03), tmpLook);
       curve.getTangentAt(tCam, tmpTan).normalize();
       tmpRight.crossVectors(tmpTan, tmpUp).normalize();
-      tmpPos.addScaledVector(tmpRight, mx * 0.55);
-      tmpPos.y += my * 0.35;
-      tmpLook.addScaledVector(tmpRight, mx * 1.0);
-      tmpLook.y += my * 0.6;
+      tmpPos.addScaledVector(tmpRight, mx * 0.5);
+      tmpPos.y += my * 0.32;
+      tmpLook.addScaledVector(tmpRight, mx * 0.9);
+      tmpLook.y += my * 0.55;
     } else {
-      // CHAMBERS 03 -> 05: Emerge Past Silicon PIN Crystal into the Expansive Reflective Receiver & Hologram Lab
-      const u = (p - 0.31) / 0.69;
-      const angle = u * Math.PI * 1.25 - 0.35;
-      const radius = THREE.MathUtils.lerp(6.8, 10.2, u);
-      const centerZ = -182.0;
-      tmpPos.set(
-        Math.sin(angle) * radius + mx * 0.9,
-        THREE.MathUtils.lerp(1.4, 3.6, u) + my * 0.5,
-        centerZ + Math.cos(angle) * radius
-      );
-      tmpLook.set(0, THREE.MathUtils.lerp(0.1, -0.35, u), centerZ - 1.2);
+      // STATIONS 03 -> 07: Silky Spline Camera Dolly Tour across Receiver Hall Objects
+      // Uses getPoint(u) so u = 0, 0.25, 0.50, 0.75, 1.00 hits every hardware hero keyframe dead-on
+      const u = Math.max(0, Math.min(1, (p - 0.37) / 0.63));
+      hallCamCurve.getPoint(u, tmpPos);
+      hallLookCurve.getPoint(u, tmpLook);
+      tmpPos.x += mx * 0.50;
+      tmpPos.y += my * 0.28;
     }
 
-    camera.position.lerp(tmpPos, Math.min(1, delta * 7.5));
+    camera.position.lerp(tmpPos, Math.min(1, delta * 6.5));
     camera.lookAt(tmpLook);
   });
 
-  const normScale = renderOpts.normalMap ? [1.35, 1.35] : [0, 0];
+  const normScale = renderOpts.normalMap ? [1.3, 1.3] : [0, 0];
   const aoInt = renderOpts.ao ? 1.25 : 0;
 
   return (
     <>
-      {/* Technique 10: Volumetric Exponential Depth Fog */}
-      {renderOpts.volumetric && <fogExp2 attach="fog" args={[tiaOverload ? '#16060b' : '#040710', 0.0145]} />}
+      {renderOpts.volumetric && <fogExp2 attach="fog" args={[tiaOverload ? '#16060b' : '#040710', 0.014]} />}
 
-      {/* Technique 5: Soft PCF Directional Shadows + Technique 9: Grazing Fresnel Rim Lights */}
-      <ambientLight intensity={0.32} />
+      <ambientLight intensity={0.34} />
       <directionalLight
         position={[7, 11, 8]}
-        intensity={2.4}
-        color="#f1f5f9"
+        intensity={2.2}
+        color="#e2e8f0"
         castShadow={renderOpts.shadows}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-near={1}
@@ -530,27 +614,24 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
         shadow-normalBias={0.03}
         shadow-radius={4}
       />
-      {/* Directional Shadow Caster over Chamber 03-05 Receiver Bench */}
       <directionalLight
-        position={[8, 12, -174]}
-        intensity={2.3}
+        position={[8, 12, -172]}
+        intensity={2.1}
         color="#e0f2fe"
         castShadow={renderOpts.shadows}
         shadow-mapSize={[1024, 1024]}
         shadow-bias={-0.0005}
         shadow-radius={4}
       />
-      {/* Grazing Rim Lights */}
-      <pointLight position={[-6, 3.2, 1.5]} intensity={renderOpts.fresnel ? 4.2 : 1.0} color={isLed ? '#f59e0b' : '#f43f5e'} distance={24} />
-      <pointLight position={[6, 3.2, -3.5]} intensity={renderOpts.fresnel ? 4.2 : 1.0} color="#38bdf8" distance={24} />
-      <pointLight position={[0, 3.5, -182]} intensity={4.5} color={tiaOverload ? '#ef4444' : '#34d399'} distance={28} />
+      <pointLight position={[-6, 3.2, 1.5]} intensity={renderOpts.fresnel ? 3.8 : 0.9} color={isLed ? '#f59e0b' : '#f43f5e'} distance={24} />
+      <pointLight position={[6, 3.2, -3.5]} intensity={renderOpts.fresnel ? 3.8 : 0.9} color="#38bdf8" distance={24} />
+      <pointLight position={[0, 3.6, -184]} intensity={4.0} color={tiaOverload ? '#ef4444' : '#34d399'} distance={34} />
+      <pointLight position={[-4.2, 2.2, -181.2]} intensity={2.6} color="#38bdf8" distance={14} />
+      <pointLight position={[4.2, 1.9, -181.2]} intensity={2.8} color={tiaOverload ? '#ef4444' : '#34d399'} distance={14} />
+      <pointLight position={[0, 3.0, -196]} intensity={3.5} color="#38bdf8" distance={24} />
 
-      {/* =====================================================================
-          CHAMBER 01: SCULPTED LAUNCH OPTICAL BENCH (z = +2 to -4)
-          Clean spatial separation above planar caustic pool (zero floor intersection)
-         ===================================================================== */}
+      {/* ==================== STATION 01: SCULPTED LAUNCH BENCH ==================== */}
       <group position={[0, 0, 0]}>
-        {/* Anodized M6-Tapped Optical Breadboard with Procedural Noise + Normal + Roughness + AO + Soft Shadow Reception */}
         <mesh position={[0, -1.85, 0.4]} receiveShadow castShadow>
           <boxGeometry args={[12.2, 0.36, 7.2]} />
           <meshStandardMaterial
@@ -565,14 +646,14 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
           />
         </mesh>
 
-        {/* Machined OPV314YAT VCSEL TO-46 Laser Housing, Gold Leads & Heat Sink Pedestal */}
+        {/* Machined OPV314YAT VCSEL TO-46 Housing + 3 Gold Leads */}
         <group position={[0, 1.35, 1.55]}>
           <mesh position={[0, -1.65, 0]} castShadow receiveShadow>
             <boxGeometry args={[1.05, 2.75, 1.25]} />
             <meshStandardMaterial
               color="#1e293b"
               normalMap={renderOpts.normalMap ? pbr.machined.normalMap : null}
-              normalScale={[0.28, 0.28]}
+              normalScale={[0.25, 0.25]}
               roughnessMap={renderOpts.roughness ? pbr.machined.roughnessMap : null}
               aoMap={pbr.machined.aoMap}
               aoMapIntensity={aoInt}
@@ -580,13 +661,12 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
               roughness={0.42}
             />
           </mesh>
-          {/* Smooth brushed stainless TO-Can barrel */}
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.74, 0.80, 1.45, 48]} />
             <meshStandardMaterial
               color="#94a3b8"
               normalMap={renderOpts.normalMap ? pbr.machined.normalMap : null}
-              normalScale={[0.25, 0.25]}
+              normalScale={[0.22, 0.22]}
               roughnessMap={renderOpts.roughness ? pbr.machined.roughnessMap : null}
               aoMap={pbr.machined.aoMap}
               aoMapIntensity={aoInt}
@@ -594,7 +674,6 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
               roughness={0.38}
             />
           </mesh>
-          {/* Rear TO-46 Flange & 3 Gold Electrical Leads (Anode / Cathode / Monitor PD) */}
           <mesh position={[0, 0, 0.76]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.88, 0.88, 0.14, 48]} />
             <meshStandardMaterial color="#64748b" metalness={0.88} roughness={0.32} />
@@ -605,31 +684,17 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
               <meshStandardMaterial color="#eab308" metalness={0.95} roughness={0.22} />
             </mesh>
           ))}
-          {/* Machined Brass ST Alignment Collar */}
           <mesh position={[0, 0, -0.82]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
             <cylinderGeometry args={[0.56, 0.60, 0.42, 40]} />
-            <meshStandardMaterial
-              color="#d4a017"
-              normalMap={renderOpts.normalMap ? pbr.machined.normalMap : null}
-              normalScale={[0.22, 0.22]}
-              roughnessMap={renderOpts.roughness ? pbr.machined.roughnessMap : null}
-              metalness={0.88}
-              roughness={0.32}
-            />
+            <meshStandardMaterial color="#d4a017" metalness={0.88} roughness={0.32} />
           </mesh>
-          {/* HDR Emissive 850 nm VCSEL Aperture Core */}
           <mesh position={[0, 0, -1.04]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.24, 0.24, 0.05, 28]} />
-            <meshStandardMaterial
-              color="#ffffff"
-              emissive={isLed ? '#f59e0b' : '#ff2e63'}
-              emissiveIntensity={3.2}
-              toneMapped={false}
-            />
+            <meshStandardMaterial color="#ffffff" emissive={isLed ? '#f59e0b' : '#ff2e63'} emissiveIntensity={3.2} toneMapped={false} />
           </mesh>
         </group>
 
-        {/* Subsurface Scattering + Fresnel Rim: Translucent Fused Silica Coupling Ball Lens */}
+        {/* Subsurface-Scattered Fused Silica Coupling Ball Lens */}
         <group position={[0, 1.35, -0.95]}>
           <mesh castShadow>
             <sphereGeometry args={[0.72, 48, 48]} />
@@ -645,44 +710,40 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
           </mesh>
         </group>
 
-        {/* Volumetric God-Ray Laser Beam Cone from VCSEL through Ball Lens into OM3 Entry */}
         <mesh position={[0, 1.35, -1.55]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[1.30, 0.24, 4.2, 32, 1, true]} />
           <primitive object={volBeamMat} attach="material" />
         </mesh>
 
-        {/* Technique 7: Soft Balanced Planar Reflection Pool Below Launch Bench (Zero White Blowout) */}
+        {/* Wide Obsidian Planar Reflection Pool (high roughness eliminates GGX directional glare while mirror keeps crisp reflections; radius 65 fades cleanly into fog) */}
         <mesh position={[0, -2.18, 0.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[38, 30]} />
+          <circleGeometry args={[65, 64]} />
           {renderOpts.planarReflection ? (
             <MeshReflectorMaterial
               blur={[360, 140]}
               resolution={512}
-              mixBlur={0.95}
-              mixStrength={0.95}
-              roughness={0.44}
-              depthScale={0.7}
+              mixBlur={0.92}
+              mixStrength={1.25}
+              roughness={0.97}
+              envMapIntensity={0.0}
+              depthScale={0.95}
               minDepthThreshold={0.4}
               maxDepthThreshold={1.35}
-              color="#050b16"
-              metalness={0.52}
-              mirror={0.58}
+              color="#02050c"
+              metalness={0.04}
+              mirror={0.62}
             />
           ) : (
-            <meshStandardMaterial color="#050a14" roughness={0.68} metalness={0.3} />
+            <meshStandardMaterial color="#02050c" roughness={0.97} metalness={0.04} />
           )}
         </mesh>
-
-        {/* Technique 8: Animated Dual-Layer Voronoi Water Caustics Basin Surface */}
         <mesh position={[0, -2.12, 0.2]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[28, 22]} />
+          <circleGeometry args={[14, 64]} />
           <primitive object={causticMatA} attach="material" />
         </mesh>
       </group>
 
-      {/* =====================================================================
-          CHAMBER 02: WINDING 1.0 KM GRADED-INDEX SILICA CORE TUNNEL (z = -3.5 to -176)
-         ===================================================================== */}
+      {/* ==================== STATION 02: WINDING 1.0 KM SILICA CORE TUNNEL ==================== */}
       <mesh geometry={tubeGeo} material={tunnelMat} />
 
       {landmarks.map((lm) => {
@@ -702,12 +763,7 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
             </mesh>
             <mesh>
               <torusGeometry args={[1.92, 0.024, 12, 40]} />
-              <meshStandardMaterial
-                color={isLed ? '#fbbf24' : '#fb7185'}
-                emissive={isLed ? '#f59e0b' : '#f43f5e'}
-                emissiveIntensity={1.5}
-                toneMapped={false}
-              />
+              <meshStandardMaterial color={isLed ? '#fbbf24' : '#fb7185'} emissive={isLed ? '#f59e0b' : '#f43f5e'} emissiveIntensity={1.5} toneMapped={false} />
             </mesh>
           </group>
         );
@@ -723,13 +779,11 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
         );
       })}
 
-      {/* =====================================================================
-          CHAMBERS 03-05: RECEIVER SILICON PIN + OPA857 TIA + REFLECTIVE CAUSTIC LAB (z = -182)
-         ===================================================================== */}
+      {/* ==================== STATIONS 03-07: EXPANSIVE RECEIVER & HOLOGRAM LAB ==================== */}
       <group position={[0, 0, -182]}>
-        {/* Receiver Optical Breadboard with Normal/Roughness/AO + Soft Shadows */}
-        <mesh position={[0, -1.7, 0]} receiveShadow castShadow>
-          <boxGeometry args={[14, 0.36, 10]} />
+        {/* Main Receiver Anodized Optical Breadboard */}
+        <mesh position={[0, -1.85, -3.5]} receiveShadow castShadow>
+          <boxGeometry args={[16, 0.36, 18]} />
           <meshStandardMaterial
             map={pbr.breadboard.map}
             normalMap={renderOpts.normalMap ? pbr.breadboard.normalMap : null}
@@ -737,70 +791,99 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
             roughnessMap={renderOpts.roughness ? pbr.breadboard.roughnessMap : null}
             aoMap={pbr.breadboard.aoMap}
             aoMapIntensity={aoInt}
-            metalness={0.62}
-            roughness={0.82}
+            metalness={0.58}
+            roughness={0.84}
           />
         </mesh>
 
-        {/* Subsurface-Scattered Octagonal OPF432 Silicon PIN Detector Crystal */}
-        <group position={[0, 1.35, 2.2]}>
+        {/* STATION 03 OBJECT: Clickable Subsurface-Scattered Octagonal OPF432 Silicon PIN Crystal */}
+        <group
+          position={[0, 1.35, 2.2]}
+          onClick={(e) => { e.stopPropagation(); onSelectLab?.('cinema'); }}
+          onPointerOver={() => { setHoverPart('pin'); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { setHoverPart(null); document.body.style.cursor = 'default'; }}
+        >
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[1.65, 1.65, 0.32, 8]} />
             <primitive object={pinSssMat} attach="material" />
           </mesh>
           <mesh castShadow>
             <torusGeometry args={[1.82, 0.1, 20, 32]} />
-            <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.26} />
+            <meshStandardMaterial color={hoverPart === 'pin' ? '#38bdf8' : '#94a3b8'} metalness={0.88} roughness={0.26} />
           </mesh>
-          <mesh position={[0, -1.75, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.9, 2.55, 0.9]} />
+          <mesh position={[0, -1.9, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.9, 2.85, 0.9]} />
             <meshStandardMaterial color="#1e293b" metalness={0.78} roughness={0.38} />
           </mesh>
         </group>
 
-        {/* Coiled 1.0 km Corning ClearCurve OM3 Fiber Drum */}
-        <group position={[-3.6, -0.55, -0.4]} rotation={[0.25, 0.4, 0]}>
-          {[0, 0.22, -0.22].map((off, k) => (
+        {/* STATION 04 OBJECT: Clickable Coiled 1.0 km Corning ClearCurve OM3 Fiber Drum */}
+        <group
+          position={[-4.2, -0.35, -0.6]}
+          rotation={[0.22, 0.45, 0]}
+          onClick={(e) => { e.stopPropagation(); onSelectLab?.('optisystem'); }}
+          onPointerOver={() => { setHoverPart('drum'); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { setHoverPart(null); document.body.style.cursor = 'default'; }}
+        >
+          {[0, 0.28, -0.28, 0.56].map((off, k) => (
             <mesh key={k} position={[0, off, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <torusGeometry args={[1.15, 0.11, 18, 48]} />
+              <torusGeometry args={[1.28, 0.11, 20, 56]} />
               <meshStandardMaterial
                 color="#0284c7"
-                emissive="#0ea5e9"
-                emissiveIntensity={0.45}
+                emissive={hoverPart === 'drum' ? '#38bdf8' : '#0ea5e9'}
+                emissiveIntensity={hoverPart === 'drum' ? 1.15 : 0.55}
                 roughness={0.25}
-                metalness={0.4}
+                metalness={0.45}
               />
             </mesh>
           ))}
+          <mesh position={[0, -0.65, 0]} castShadow>
+            <cylinderGeometry args={[1.45, 1.45, 0.12, 36]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.35} />
+          </mesh>
         </group>
 
-        {/* Sculpted TI OPA857 Wideband TIA & RF Shielded PCB Stage */}
-        <group position={[3.4, -0.85, -0.6]}>
+        {/* STATION 05 OBJECT: Clickable Sculpted TI OPA857 TIA QFN & Shielded RF Stage */}
+        <group
+          position={[4.0, -1.05, -0.8]}
+          onClick={(e) => { e.stopPropagation(); onSelectLab?.('simulator'); }}
+          onPointerOver={() => { setHoverPart('tia'); document.body.style.cursor = 'pointer'; }}
+          onPointerOut={() => { setHoverPart(null); document.body.style.cursor = 'default'; }}
+        >
           <mesh castShadow receiveShadow>
-            <boxGeometry args={[2.6, 0.18, 2.6]} />
+            <boxGeometry args={[3.1, 0.22, 3.1]} />
             <meshStandardMaterial color="#0f3d3e" roughness={0.45} metalness={0.35} />
           </mesh>
-          <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-            <boxGeometry args={[1.15, 0.26, 1.15]} />
-            <meshStandardMaterial
-              color="#111827"
-              normalMap={renderOpts.normalMap ? pbr.machined.normalMap : null}
-              metalness={0.65}
-              roughness={0.3}
-            />
+          <mesh position={[0, 0.25, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.35, 0.30, 1.35]} />
+            <meshStandardMaterial color="#111827" metalness={0.68} roughness={0.32} />
           </mesh>
-          {/* Glowing Status Die Ring */}
-          <mesh position={[0, 0.36, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.38, 0.46, 32]} />
+          {/* Gold QFN lead pads */}
+          {[-0.45, -0.15, 0.15, 0.45].map((off, i) => (
+            <React.Fragment key={i}>
+              <mesh position={[off, 0.14, 0.78]}><boxGeometry args={[0.1, 0.06, 0.22]} /><meshStandardMaterial color="#eab308" metalness={0.95} roughness={0.2} /></mesh>
+              <mesh position={[off, 0.14, -0.78]}><boxGeometry args={[0.1, 0.06, 0.22]} /><meshStandardMaterial color="#eab308" metalness={0.95} roughness={0.2} /></mesh>
+            </React.Fragment>
+          ))}
+          <mesh position={[0, 0.42, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.42, 0.52, 32]} />
             <meshStandardMaterial
               color="#ffffff"
-              emissive={tiaOverload ? '#ef4444' : '#34d399'}
-              emissiveIntensity={2.6}
+              emissive={tiaOverload ? '#ef4444' : hoverPart === 'tia' ? '#38bdf8' : '#34d399'}
+              emissiveIntensity={2.8}
               toneMapped={false}
               side={THREE.DoubleSide}
             />
           </mesh>
         </group>
+
+        {/* STATION 06 OBJECT: Live Floating 3D MATLAB Hologram Surface Pedestal */}
+        <HologramSurfacePedestal
+          position={[0, 0, -13.5]}
+          isLed={isLed}
+          tiaOverload={tiaOverload}
+          onClick={onSelectLab}
+        />
 
         {/* Receiver Volumetric Beam Cone */}
         <mesh position={[0, 1.35, 4.4]} rotation={[Math.PI / 2, 0, 0]}>
@@ -808,35 +891,38 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
           <primitive object={volBeamMat} attach="material" />
         </mesh>
 
-        {/* Receiver Planar Reflection Pool + Water Caustics */}
-        <mesh position={[0, -2.18, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[42, 36]} />
+        {/* Wide Obsidian Planar Reflection Pool + Water Caustics Under Receiver Hall */}
+        <mesh position={[0, -2.18, -4]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <circleGeometry args={[68, 64]} />
           {renderOpts.planarReflection ? (
             <MeshReflectorMaterial
               blur={[360, 140]}
               resolution={512}
-              mixBlur={0.95}
-              mixStrength={0.92}
-              roughness={0.44}
-              color="#050b16"
-              metalness={0.52}
-              mirror={0.58}
+              mixBlur={0.92}
+              mixStrength={1.25}
+              roughness={0.97}
+              envMapIntensity={0.0}
+              depthScale={0.95}
+              minDepthThreshold={0.4}
+              maxDepthThreshold={1.35}
+              color="#02050c"
+              metalness={0.04}
+              mirror={0.62}
             />
           ) : (
-            <meshStandardMaterial color="#050a14" roughness={0.68} metalness={0.3} />
+            <meshStandardMaterial color="#02050c" roughness={0.97} metalness={0.04} />
           )}
         </mesh>
-        <mesh position={[0, -2.12, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[32, 26]} />
+        <mesh position={[0, -2.12, -4]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[18, 64]} />
           <primitive object={causticMatA} attach="material" />
         </mesh>
       </group>
 
-      {/* Studio Photonic Softbox Environment Reflections (calibrated intensity prevents floor glare blowout) */}
+      {/* Subtle Overhead Studio Softbox (zero white floor mirror blowout) */}
       <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={0.75} color="#38bdf8" scale={[12, 2.5, 1]} position={[0, 10, -2]} rotation={[Math.PI / 2, 0, 0]} />
-        <Lightformer form="ring" intensity={0.85} color="#fb7185" scale={5} position={[-9, 5, 4]} target={[0, 1, 0]} />
-        <Lightformer form="rect" intensity={0.55} color="#7dd3fc" scale={[8, 3, 1]} position={[10, 6, 3]} target={[0, 1, 0]} />
+        <Lightformer form="rect" intensity={0.45} color="#38bdf8" scale={[10, 2, 1]} position={[0, 14, -4]} rotation={[Math.PI / 2, 0, 0]} />
+        <Lightformer form="ring" intensity={0.65} color="#fb7185" scale={4} position={[-11, 7, 5]} target={[0, 1, 0]} />
       </Environment>
 
       {inspectMode && (
@@ -845,7 +931,7 @@ function PhotonicLaboratoryRig({ scrollProgressRef, sourceMode, tiaOverload, ren
           enableDamping
           dampingFactor={0.07}
           maxPolarAngle={Math.PI / 1.95}
-          target={scrollProgressRef.current > 0.31 ? [0, -0.2, -182] : [0, -0.2, -0.5]}
+          target={scrollProgressRef.current > 0.36 ? [0, 0.2, -184] : [0, 0.6, 0]}
         />
       )}
     </>
@@ -857,7 +943,8 @@ export default function PhotonicWorld3D({
   sourceMode = 'vcsel',
   tiaOverload = false,
   renderOpts,
-  inspectMode = false
+  inspectMode = false,
+  onSelectLab
 }) {
   return (
     <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100vh', zIndex: 0 }}>
@@ -869,7 +956,7 @@ export default function PhotonicWorld3D({
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.08,
+          toneMappingExposure: 1.06,
         }}
       >
         <color attach="background" args={['#040710']} />
@@ -879,11 +966,11 @@ export default function PhotonicWorld3D({
           tiaOverload={tiaOverload}
           renderOpts={renderOpts}
           inspectMode={inspectMode}
+          onSelectLab={onSelectLab}
         />
 
-        {/* Techniques 11 & 12: HDR Emissive Bloom + ACES Filmic Tone Mapping */}
         <EffectComposer multisampling={4}>
-          <Bloom mipmapBlur luminanceThreshold={1.0} intensity={renderOpts.bloom ? 0.82 : 0.0} radius={0.5} />
+          <Bloom mipmapBlur luminanceThreshold={1.05} intensity={renderOpts.bloom ? 0.78 : 0.0} radius={0.48} />
           <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
         </EffectComposer>
       </Canvas>

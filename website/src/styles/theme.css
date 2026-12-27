@@ -499,6 +499,122 @@ input[type="range"]::-webkit-slider-thumb {
   fill: currentColor !important;
 }
 
+/* ==================== UNOBSTRUCTED 3D SPATIAL STATIONS ==================== */
+.spatial-main {
+  position: relative;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.spatial-station {
+  display: flex;
+  flex-direction: column;
+  padding: 40px 0;
+  border-top: none !important;
+  scroll-margin-top: 66px;
+}
+
+.station-card {
+  position: relative;
+  pointer-events: auto;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(6, 11, 22, 0.72), rgba(4, 8, 17, 0.80));
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(148, 163, 184, 0.20);
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.22s ease, transform 0.22s ease;
+}
+
+.station-card:hover {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.station-hint {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  color: #94a3b8;
+}
+
+/* ==================== FULL-STAGE GLASS LAB DRAWER MODAL ==================== */
+.lab-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  background: rgba(3, 6, 14, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  padding: 16px;
+  animation: drawerFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lab-drawer-shell {
+  width: 100%;
+  max-width: 1360px;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(7, 12, 24, 0.94), rgba(4, 7, 16, 0.97));
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  border-radius: 16px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: drawerSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.lab-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: rgba(9, 15, 29, 0.95);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+  flex-shrink: 0;
+}
+
+.lab-drawer-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(15, 23, 42, 0.8);
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+}
+.lab-drawer-tabs::-webkit-scrollbar { display: none; }
+
+.lab-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px 0 36px;
+}
+
+.lab-drawer-body section {
+  padding: 28px 0;
+}
+
+@keyframes drawerFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes drawerSlideUp {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
 /* ==================== SCROLLBAR ==================== */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: #050811; }
