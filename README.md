@@ -23,11 +23,18 @@ This repository contains the complete engineering design, analytical calculation
 
 **Live Interactive Lab:** **[https://mahmoudsalman158.github.io/optilink-850/](https://mahmoudsalman158.github.io/optilink-850/)**
 
-### Interactive 4-Studio Web Laboratory
-1. **3D Core Dive Fly-Through & 60 fps Cinema (`Three.js` + Custom GLSL):** Scroll-driven first-person camera flight *inside* a winding 1.0 km `50/125 µm` Corning OM3 graded-index silica core (`CatmullRomCurve3` + custom refractive GLSL shader, live VCSEL coherent vs. LED 50 nm chromatic split shader switch, ST launch aperture, and octagonal OPF432 Silicon PIN target), emerging into our featured 1080p 60 fps concept film with a tasteful screening host and interactive 3D Hardware Explorer.
-2. **Virtual OptiSystem Story & Chromatic Footrace:** 7-chapter guided simulation mirroring `OptiSystem_Setup_Blueprint.md` 1:1 with IEEE optical/electronic CAD symbols, live `OM3 L` slider, clickable animated visualizers (`Power Meter`, `OSA`, `Oscilloscope`, `BER & Eye`), and 60 fps Chromatic Dispersion Footrace (`825 / 850 / 875 nm`).
-3. **Live 3-Channel Benchtop Oscilloscope & Simulink `.slx` Inspector:** Real-time JavaScript port of our MATLAB engine (`Eye / Waveform` with hover crosshair cursors, live `BER(P_r)` cursor, `OSA`, `OPA857` `5 kΩ / 20 kΩ` overload reaction) plus clickable hotspot pins `1` to `5` directly over our actual **Simulink 10.3** `.slx` model & PIN+Noise subsystem.
-4. **MATLAB R2021a 3D Studio, Decision Matrix & Deliverables:** Four native 300-DPI MATLAB 3D renders (`fig12` to `fig15`), orbitable Plotly WebGL 3D surfaces, expandable Dec 2026 BOM, and direct downloads for all reports, slides, and runnable code.
+### Continuous Full-Site 3D WebGL Rendering Architecture (12 Real-Time PBR / GLSL Passes)
+The entire laboratory lives inside one persistent, scroll-guided 3D optical world (`PhotonicWorld3D.jsx` + `proceduralPBR.js`) implementing 12 live graphics techniques (individually toggleable from the on-screen `12-Pass PBR / GLSL` HUD plus a `3D Free-Inspect` orbit mode):
+- **Procedural fBm Noise, Tangent-Space Sobel Normal Mapping, Roughness Maps & Ambient Occlusion** synthesized onto M6-tapped anodized optical breadboards and lathe-turned ST ferrules.
+- **Soft PCF Directional Shadows (`2048×2048`), Backlit Subsurface Scattering (SSS)** on the fused-silica coupling ball lens and octagonal Silicon PIN crystal, **Real-Time Planar Reflections (`MeshReflectorMaterial`)**, and **Dual-Layer Voronoi Water Caustics**.
+- **Schlick Fresnel Rim Lighting, Exponential Volumetric Fog + God-Ray Laser Cones, HDR Emissive Bloom, and ACES Filmic Tone Mapping.**
+
+### Continuous Spatial Stations
+1. **Launch Bench & 1.0 km Silica Core Fly-Through:** Camera starts in a macro 3/4 view of the VCSEL housing and SSS ball lens above a reflective caustic basin, dives inside the winding 1.0 km graded-index core (with live `VCSEL` coherent vs. `LED` 50 nm chromatic split), and emerges at the octagonal `OPF432` Silicon PIN detector.
+2. **60 fps Concept Film Pavilion:** Featured 1080p 60 fps Stickman walkthrough with a calm screening host that waves goodbye during playback.
+3. **Virtual OptiSystem Workbench & Chromatic Footrace:** 7-block IEEE optical CAD schematic, live `OM3 L` slider, 4 animated probes, and 60 fps `825/850/875 nm` Chromatic Dispersion Footrace.
+4. **Live 3-Channel Oscilloscope & Real Simulink `.slx` Inspector:** Real-time Eye/Waveform with hover crosshair cursors, `BER(P_r)` cursor, `OSA`, `OPA857` `5 kΩ / 20 kΩ` overload (which pulses the entire 3D room crimson), and 5 interactive pins overlaid on our actual **Simulink 10.3** `.slx` model.
+5. **MATLAB R2021a 3D Studio, Decision Matrix & Deliverables:** Four native 300-DPI MATLAB 3D renders (`fig12` to `fig15`), orbitable Plotly WebGL surfaces, expandable Dec 2026 BOM, and 5 verified project downloads.
 
 ---
 

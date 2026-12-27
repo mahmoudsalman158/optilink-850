@@ -171,7 +171,7 @@ export default function CinemaStageSection({ lang }) {
   };
 
   return (
-    <section id="cinema" style={{ paddingTop: 64, paddingBottom: 64, background: '#050811', position: 'relative', zIndex: 20 }}>
+    <section id="cinema" style={{ paddingTop: 64, paddingBottom: 64, position: 'relative', zIndex: 20 }}>
       <div className="container">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, marginBottom: 24 }}>
           <div>
